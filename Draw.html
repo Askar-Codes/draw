@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>3D Basketball Tactics · v13 (smart screen trigger)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#111;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;}
+    #scene{width:100vw;height:100vh;display:block;cursor:grab;}
+    #scene.dragging{cursor:grabbing;}
+    #tooltip{position:fixed;pointer-events:none;background:rgba(20,20,20,0.9);color:#fff;padding:8px 12px;border-radius:6px;font-size:14px;border:1px solid rgba(255,255,255,0.15);display:none;transform:translate(-50%,-120%);z-index:10;backdrop-filter:blur(4px);}
+    #tooltip b{display:block;margin-bottom:2px;font-weight:600;}
+    #hint{position:fixed;top:12px;left:12px;color:rgba(255,255,255,0.25);font-size:12px;pointer-events:none;z-index:1;letter-spacing:0.3px;}
+    #menu-btn{position:fixed;top:16px;right:16px;z-index:100;background:rgba(20,20,25,0.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.1);color:#eee;padding:8px 18px;border-radius:30px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;transition:all .2s;font-family:inherit;}
+    #menu-btn:hover{background:rgba(40,40,50,0.9);border-color:rgba(255,255,255,0.25);}
+    #menu-panel{position:fixed;top:70px;right:20px;z-index:99;background:rgba(16,16,20,0.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px 20px;min-width:200px;box-shadow:0 12px 50px rgba(0,0,0,0.6);display:none;flex-direction:column;gap:8px;color:#eee;}
+    #menu-panel .menu-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;font-size:14px;color:rgba(255,255,255,0.6);letter-spacing:.5px;}
+    #menu-panel .menu-close{background:none;border:none;color:rgba(255,255,255,0.3);font-size:18px;cursor:pointer;padding:0 4px;line-height:1;transition:color .2s;}
+    #menu-panel .menu-close:hover{color:#fff;}
+    .menu-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:10px;cursor:pointer;transition:background .15s;font-size:14px;background:rgba(255,255,255,0.03);}
+    .menu-item:hover{background:rgba(255,255,255,0.08);}
+    .menu-item .label{flex:1;}
+    .menu-item .toggle-indicator{font-size:12px;color:rgba(255,255,255,0.4);margin-left:12px;}
+    .menu-item.active .toggle-indicator{color:#ffcc44;}
+    .sub-menu{display:none;flex-direction:column;gap:4px;margin-left:12px;border-left:1px solid rgba(255,255,255,0.06);padding-left:12px;}
+    .sub-menu.open{display:flex;}
+    .sub-menu .sub-item{padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.7);transition:background .15s;}
+    .sub-menu .sub-item:hover{background:rgba(255,200,50,0.12);color:#ffcc44;}
+    .sub-menu .sub-item.active-tactic{background:rgba(255,200,50,0.15);color:#ffcc44;font-weight:500;}
+    #control-panel{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:rgba(16,16,20,0.88);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:16px 24px;display:none;align-items:center;gap:18px;z-index:20;box-shadow:0 8px 40px rgba(0,0,0,0.6);user-select:none;flex-wrap:wrap;justify-content:center;pointer-events:auto;min-width:480px;}
+    #control-panel .group{display:flex;align-items:center;gap:10px;}
+    #control-panel .group-label{color:rgba(255,255,255,0.4);font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-right:4px;}
+    #control-panel button{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);color:#eee;padding:6px 14px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s;font-family:inherit;white-space:nowrap;}
+    #control-panel button:hover{background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.25);}
+    #control-panel button:active{transform:scale(.96);}
+    #control-panel button.active{background:rgba(255,200,50,0.18);border-color:#ffcc44;color:#ffcc44;}
+    #control-panel .close-btn{background:rgba(255,70,70,0.1);border-color:rgba(255,70,70,0.15);color:rgba(255,255,255,0.5);padding:4px 12px;font-size:16px;line-height:1.4;}
+    #control-panel .close-btn:hover{background:rgba(255,70,70,0.2);color:#ff6666;}
+    #control-panel input[type="range"]{-webkit-appearance:none;appearance:none;width:140px;height:4px;border-radius:2px;background:rgba(255,255,255,0.15);outline:none;transition:background .2s;cursor:pointer;}
+    #control-panel input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#ffcc44;cursor:pointer;box-shadow:0 0 12px rgba(255,200,50,0.30);border:none;transition:.1s;}
+    #control-panel input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.12);}
+    #control-panel input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#ffcc44;cursor:pointer;border:none;}
+    #time-label{color:rgba(255,255,255,0.7);font-size:13px;font-weight:500;min-width:52px;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.2px;}
+    .speed-btn{min-width:44px;text-align:center;font-size:12px !important;}
+    .speed-btn.active-speed{background:rgba(255,200,50,0.20) !important;border-color:#ffcc44 !important;color:#ffcc44 !important;}
+    @media(max-width:700px){#control-panel{min-width:unset;width:94%;padding:12px 16px;gap:12px;bottom:16px;border-radius:14px;flex-wrap:wrap;}
+      #control-panel input[type="range"]{width:80px;}
+      #control-panel .group-label{font-size:9px;}
+      #control-panel button{font-size:11px;padding:4px 10px;}
+      #time-label{font-size:11px;min-width:40px;}
+      #menu-panel{right:10px;top:60px;min-width:160px;padding:12px 14px;}}
+
+    #draw-toolbar{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:50;background:rgba(16,16,20,0.9);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.08);border-radius:40px;padding:8px 16px;display:none;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;max-width:95vw;scrollbar-width:none;}
+    #draw-toolbar::-webkit-scrollbar{display:none;}
+    #draw-toolbar button{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);color:#eee;padding:4px 12px;border-radius:30px;cursor:pointer;font-size:12px;font-weight:500;transition:all .2s;font-family:inherit;white-space:nowrap;flex-shrink:0;}
+    #draw-toolbar button:hover{background:rgba(255,255,255,0.14);}
+    #draw-toolbar button.active-tool{background:rgba(255,200,50,0.2);border-color:#ffcc44;color:#ffcc44;}
+    #draw-toolbar .sep{width:1px;height:28px;background:rgba(255,255,255,0.06);flex-shrink:0;}
+    #draw-toolbar button:disabled{opacity:0.3;cursor:not-allowed;pointer-events:none;}
+    #action-btn{background:rgba(50,200,100,0.15) !important;border-color:#2ecc71 !important;color:#2ecc71 !important;font-weight:600;display:none;}
+    #action-btn:hover{background:rgba(50,200,100,0.25) !important;}
+    @media(max-width:700px){#draw-toolbar{top:70px;padding:6px 10px;border-radius:20px;gap:4px;}
+      #draw-toolbar button{font-size:10px;padding:2px 8px;}}
+  </style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="tooltip"></div>
+<div id="hint">🔄 drag · scroll zoom · right‑drag pan</div>
+
+<button id="menu-btn">☰ Menu</button>
+<div id="menu-panel">
+  <div class="menu-header"><span>MENU</span><button class="menu-close" id="menu-close">✕</button></div>
+  <div class="menu-item" id="menu-tactics"><span class="label">📋 Tactics</span><span class="toggle-indicator">▼</span></div>
+  <div class="sub-menu" id="tactics-sub"><div class="sub-item active-tactic" data-tactic="0">P&R OPT.1</div></div>
+  <div class="menu-item" id="menu-shotchart"><span class="label">🎯 Shot Chart</span><span class="toggle-indicator" id="shot-indicator">OFF</span></div>
+  <div class="menu-item" id="menu-draw"><span class="label">✏️ DRAW</span><span class="toggle-indicator" id="draw-indicator">OFF</span></div>
+</div>
+
+<div id="draw-toolbar">
+  <button id="draw-addoff">+ OFF</button>
+  <button id="draw-adddef">+ DEF</button>
+  <span class="sep"></span>
+  <button id="draw-ball">🏀 BALL</button>
+  <button id="draw-pencil">✏️ PENCIL</button>
+  <button id="draw-eraser">🧹 ERASER</button>
+  <span class="sep"></span>
+  <button id="draw-view">TOP VIEW</button>
+  <button id="draw-clear-lines">✂️ LINES</button>
+  <button id="draw-reset">🔄 RESET</button>
+  <span class="sep"></span>
+  <button id="action-btn">⚡ ACTION</button>
+</div>
+
+<div id="control-panel">
+  <div class="group"><button id="play-btn">▶ Play</button></div>
+  <div class="group"><input type="range" id="scrubber" min="0" max="100" value="0" step="0.1"><span id="time-label">0.0s</span></div>
+  <div class="group"><span class="group-label">SPEED</span><button class="speed-btn" data-speed="0.5">0.5×</button><button class="speed-btn active-speed" data-speed="1">1×</button><button class="speed-btn" data-speed="2">2×</button></div>
+  <button class="close-btn" id="control-close">✕</button>
+</div>
+
+<script>
+  /* ================================================================
+     COLORS & CONSTANTS
+     ================================================================ */
+  const FLOOR_COLOR = 0xd9a86c;
+  const PAINT_COLOR = 0x3a2a1e;
+  const WOOD = 0xdfbb85;
+  const LINE_COLOR_NORMAL = 0xffffff;
+  const LINE_COLOR_SHOTCHART = 0xff4500;
+  const COURT_Z_MAX = 36;
+  const HILITE = 0xffd479;
+
+  /* ================================================================
+     BASE SCENE & COURT
+     ================================================================ */
+  const ZONES = [
+    { id:'a', label:'Краска', x:0, z:9.5, w:16, d:19 },
+    { id:'b', label:'Средняя (право, близко)', x:12, z:6, w:8, d:12 },
+    { id:'c', label:'Средняя (лево, близко)', x:-12, z:6, w:8, d:12 },
+    { id:'d', label:'Средняя 45° (право)', x:12, z:15.5, w:8, d:7 },
+    { id:'e', label:'Средняя 45° (лево)', x:-12, z:15.5, w:8, d:7 },
+    { id:'f', label:'Штрафной бросок', x:0, z:22.5, w:16, d:7 },
+    { id:'g', label:'Средняя, фланг (лево)', x:-12, z:22.5, w:8, d:7 },
+    { id:'h', label:'Средняя, фланг (право)', x:12, z:22.5, w:8, d:7 },
+    { id:'i', label:'Трёшка, угол (право)', x:20.5, z:9.5, w:9, d:19 },
+    { id:'j', label:'Трёшка, угол (лево)', x:-20.5, z:9.5, w:9, d:19 },
+    { id:'k', label:'Трёшка, фланг (лево)', x:-20.5, z:22.5, w:9, d:7 },
+    { id:'l', label:'Трёшка, фланг (право)', x:20.5, z:22.5, w:9, d:7 },
+    { id:'m', label:'Трёшка, дальний фланг (лево)', x:-16.5, z:30, w:17, d:8 },
+    { id:'n', label:'Трёшка, дальний фланг (право)', x:16.5, z:30, w:17, d:8 },
+    { id:'p', label:'Трёшка, топ дуги', x:0, z:30, w:16, d:8 },
+  ];
+
+  const canvas = document.getElementById('scene');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = false;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111111);
+
+  const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 500);
+
+  const light1 = new THREE.AmbientLight(0xffffff, 0.6);
+  const light2 = new THREE.DirectionalLight(0xffffff, 0.9);
+  light2.position.set(25, 55, -30);
+  scene.add(light1, light2);
+
+  const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(58, 44),
+          new THREE.MeshStandardMaterial({ color: FLOOR_COLOR, roughness: 0.8, metalness: 0.0 })
+  );
+  floor.rotation.x = -Math.PI/2;
+  floor.position.set(0, -0.05, 17);
+  scene.add(floor);
+
+  const paintMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 0.35, 19),
+          new THREE.MeshStandardMaterial({ color: PAINT_COLOR, roughness: 0.6 })
+  );
+  paintMesh.position.set(0, 0.17, 9.5);
+  scene.add(paintMesh);
+
+  const zoneMeshes = [];
+  ZONES.forEach(z => {
+    const isPaint = z.id === 'a';
+    const color = isPaint ? PAINT_COLOR : WOOD;
+    const mat = new THREE.MeshStandardMaterial({
+      color: color, roughness: 0.6, metalness: 0.0,
+      transparent: isPaint ? true : false,
+      opacity: isPaint ? 0 : 1
+    });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(z.w - 0.3, 0.4, z.d - 0.3), mat);
+    mesh.position.set(z.x, 0.2, z.z);
+    mesh.userData = z;
+    mesh.visible = false;
+    scene.add(mesh);
+    zoneMeshes.push(mesh);
+  });
+
+  const courtLineObjects = [];
+  function arcPoints(cx, cz, r, fromDeg, toDeg, segments=48) {
+    const pts = [];
+    for (let i=0; i<=segments; i++) {
+      const t = fromDeg + (toDeg-fromDeg)*i/segments;
+      const rad = t*Math.PI/180;
+      pts.push(new THREE.Vector3(cx + r*Math.sin(rad), 0.41, cz + r*Math.cos(rad)));
+    }
+    return pts;
+  }
+  function addLine(points, dashed=false, color=LINE_COLOR_NORMAL) {
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = dashed
+            ? new THREE.LineDashedMaterial({ color, dashSize: 0.8, gapSize: 0.6 })
+            : new THREE.LineBasicMaterial({ color });
+    const line = new THREE.Line(geo, mat);
+    if (dashed) line.computeLineDistances();
+    scene.add(line);
+    courtLineObjects.push(line);
+    return line;
+  }
+
+  addLine([
+    new THREE.Vector3(-22,0.41,0), new THREE.Vector3(-22,0.41,14.2),
+    ...arcPoints(0,5.25,23.75,-67.9,67.9),
+    new THREE.Vector3(22,0.41,14.2), new THREE.Vector3(22,0.41,0)
+  ]);
+  addLine(arcPoints(0,19,6,-90,90));
+  addLine(arcPoints(0,19,6,90,270), true);
+  addLine([
+    new THREE.Vector3(-4,0.41,0), new THREE.Vector3(-4,0.41,5.25),
+    ...arcPoints(0,5.25,4,-90,90),
+    new THREE.Vector3(4,0.41,5.25), new THREE.Vector3(4,0.41,0)
+  ]);
+  addLine([
+    new THREE.Vector3(-25,0.4,0), new THREE.Vector3(-25,0.4,COURT_Z_MAX),
+    new THREE.Vector3(25,0.4,COURT_Z_MAX), new THREE.Vector3(25,0.4,0),
+    new THREE.Vector3(-25,0.4,0)
+  ], false, 0xffffff);
+
+  /* ================================================================
+     CAMERA
+     ================================================================ */
+  const pivot = new THREE.Vector3(0,0,17);
+  let radius=48, theta=0, phi=1.0;
+  let savedTheta=0, savedPhi=1.0;
+  let isTopView = false;
+
+  function updateCamera() {
+    camera.position.set(
+            pivot.x + radius*Math.sin(phi)*Math.sin(theta),
+            pivot.y + radius*Math.cos(phi),
+            pivot.z + radius*Math.sin(phi)*Math.cos(theta)
+    );
+    camera.lookAt(pivot);
+  }
+  updateCamera();
+
+  let dragging = false, rightDragging = false, lastX=0, lastY=0;
+  let isDrawingStroke = false;
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('mousedown', e => {
+    if (e.button === 2) {
+      rightDragging = true;
+    } else {
+      dragging = true;
+    }
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.classList.add('dragging');
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (e.button === 2) rightDragging = false;
+    else dragging = false;
+    if (!dragging && !rightDragging) canvas.classList.remove('dragging');
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (rightDragging) {
+      const dx = (e.clientX - lastX) * 0.05;
+      const dy = (e.clientY - lastY) * 0.05;
+      pivot.x -= Math.cos(theta) * dx + Math.sin(theta) * dy;
+      pivot.z -= -Math.sin(theta) * dx + Math.cos(theta) * dy;
+      lastX = e.clientX; lastY = e.clientY;
+      updateCamera();
+      return;
+    }
+
+    const pencilActive = drawModeActive && drawTool === 'pencil';
+    if (dragging && !isDrawingStroke && !isTopView && !pencilActive && !drawIsDragging) {
+      theta -= (e.clientX - lastX) * 0.005;
+      phi = Math.min(1.45, Math.max(0.3, phi - (e.clientY - lastY) * 0.005));
+      lastX = e.clientX; lastY = e.clientY;
+      updateCamera();
+    }
+
+    checkHover(e);
+  });
+
+  canvas.addEventListener('wheel', e => {
+    radius = Math.min(90, Math.max(20, radius + e.deltaY * 0.03));
+    updateCamera();
+  });
+
+  /* ---- raycaster hover ---- */
+  const raycaster = new THREE.Raycaster();
+  const mouseNDC = new THREE.Vector2();
+  const tooltip = document.getElementById('tooltip');
+  let hovered = null;
+  let shotChartActive = false;
+
+  function checkHover(e) {
+    if (!shotChartActive) {
+      if (hovered) resetZone(hovered);
+      hovered = null;
+      tooltip.style.display = 'none';
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    mouseNDC.x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+    mouseNDC.y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+    const hits = raycaster.intersectObjects(zoneMeshes);
+    if (hits.length) {
+      const mesh = hits[0].object;
+      if (hovered !== mesh) {
+        if (hovered) resetZone(hovered);
+        hovered = mesh;
+        mesh.material.color.set(HILITE);
+        mesh.position.y = 0.6;
+        if (mesh.userData.id === 'a') mesh.material.opacity = 0.6;
+      }
+      tooltip.style.display = 'block';
+      tooltip.style.left = e.clientX + 'px';
+      tooltip.style.top = e.clientY + 'px';
+      tooltip.innerHTML = `<b>${mesh.userData.label}</b>Броски: — · Точность: —%`;
+    } else if (hovered) {
+      resetZone(hovered);
+      hovered = null;
+      tooltip.style.display = 'none';
+    }
+  }
+
+  function resetZone(mesh) {
+    const isPaint = mesh.userData.id === 'a';
+    mesh.material.color.set(isPaint ? PAINT_COLOR : WOOD);
+    mesh.position.y = 0.2;
+    if (isPaint) mesh.material.opacity = 0;
+  }
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ================================================================
+     HOOP + NET
+     ================================================================ */
+  const HOOP_Y = 10, HOOP_Z = 5.25, HOOP_RADIUS = 0.75, NET_HEIGHT = 1.4, NET_BOTTOM_RADIUS = 0.35, RIM_TUBE_RADIUS = 0.08;
+  const rimGeo = new THREE.TorusGeometry(HOOP_RADIUS, RIM_TUBE_RADIUS, 12, 32);
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xff4433, roughness: 0.4, metalness: 0.6 });
+  const rim = new THREE.Mesh(rimGeo, rimMat);
+  rim.rotation.x = Math.PI/2;
+  rim.position.set(0, HOOP_Y, HOOP_Z);
+  scene.add(rim);
+
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.1 });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(5.9, 3.44, 0.12), boardMat);
+  board.position.set(0, HOOP_Y + 1.0, HOOP_Z - 0.8);
+  scene.add(board);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x666666, roughness: 0.6 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 8, 8), poleMat);
+  pole.position.set(0, 4, HOOP_Z - 0.8);
+  scene.add(pole);
+
+  const NET_SEGMENTS = 20;
+  function buildNet() {
+    const netGroup = new THREE.Group();
+    const topY = HOOP_Y - RIM_TUBE_RADIUS;
+    for (let i=0; i<NET_SEGMENTS; i++) {
+      const a = (i/NET_SEGMENTS)*Math.PI*2;
+      const nextA = ((i+0.5)/NET_SEGMENTS)*Math.PI*2;
+      const pts = [];
+      const steps = 12;
+      for (let j=0; j<=steps; j++) {
+        const t = j/steps;
+        const r = HOOP_RADIUS + (NET_BOTTOM_RADIUS - HOOP_RADIUS)*t;
+        const angle = a + (nextA-a)*t;
+        const y = topY - t*NET_HEIGHT;
+        pts.push(new THREE.Vector3(r*Math.cos(angle), y, HOOP_Z + r*Math.sin(angle)));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.6 });
+      const line = new THREE.Line(geo, mat);
+      netGroup.add(line);
+    }
+    scene.add(netGroup);
+  }
+  buildNet();
+
+  /* ================================================================
+     PLAYER CLASS (with screens)
+     ================================================================ */
+  const PLAYER_WIDTH = 1.6, PLAYER_DEPTH = 1.2, PLAYER_HEIGHT = 4.0;
+
+  function makeNumberTexture(number, teamColor, textColor) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = teamColor;
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8,8,c.width-16,c.height-16);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 120px Arial';
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = textColor;
+    ctx.fillText(String(number), c.width/2, c.height/2+6);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = teamColor === '#ffffff' ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(String(number), c.width/2, c.height/2+6);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createPlayerBox(number, teamColor, textColor) {
+    const tex = makeNumberTexture(number, teamColor, textColor);
+    const matColor = new THREE.MeshStandardMaterial({ color: teamColor, roughness: 0.6, metalness: 0.05 });
+    const matNum = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 });
+    const materials = [matColor, matColor, matColor, matColor, matNum, matNum];
+    const geo = new THREE.BoxGeometry(PLAYER_WIDTH, PLAYER_HEIGHT, PLAYER_DEPTH);
+    return new THREE.Mesh(geo, materials);
+  }
+
+  function createRoleLabel(role) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(8,6,c.width-16,c.height-12,16);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(8,6,c.width-16,c.height-12,16);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 30px Arial';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(role, c.width/2, c.height/2+2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.scale.set(2.6,1.3,1);
+    return sprite;
+  }
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+      if (r>w/2) r=w/2; if (r>h/2) r=h/2;
+      this.moveTo(x+r,y);
+      this.lineTo(x+w-r,y);
+      this.quadraticCurveTo(x+w,y,x+w,y+r);
+      this.lineTo(x+w,y+h-r);
+      this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      this.lineTo(x+r,y+h);
+      this.quadraticCurveTo(x,y+h,x,y+h-r);
+      this.lineTo(x,y+r);
+      this.quadraticCurveTo(x,y,x+r,y);
+      return this;
+    };
+  }
+
+  class Player {
+    constructor(role, number, team, startX, startZ) {
+      this.role = role;
+      this.number = number;
+      this.team = team;
+      this.startX = startX;
+      this.startZ = startZ;
+      this.baseX = startX;
+      this.baseZ = startZ;
+      this.currentX = startX;
+      this.currentZ = startZ;
+      this.currentRotY = 0;
+
+      const isOffense = team === 'offense';
+      const teamColor = isOffense ? '#ffffff' : '#222222';
+      const textColor = isOffense ? '#000000' : '#ffffff';
+
+      this.mesh = createPlayerBox(number, teamColor, textColor);
+      this.mesh.position.set(startX, PLAYER_HEIGHT/2, startZ);
+      this.mesh.userData.player = this;
+      scene.add(this.mesh);
+
+      this.label = null;
+      if (isOffense && role && role.length <= 2) {
+        this.label = createRoleLabel(role);
+        this.label.position.set(startX, PLAYER_HEIGHT+1.0, startZ);
+        scene.add(this.label);
+      }
+      this.collisionRadius = Math.sqrt((PLAYER_WIDTH/2)**2 + (PLAYER_DEPTH/2)**2);
+      this.shotMarker = null;
+      this.shotTarget = null;
+      this.screenMarker = null;
+      this.screenTarget = null;
+    }
+
+    setPosition(x, z, rotY) {
+      this.currentX = x;
+      this.currentZ = z;
+      if (rotY !== undefined) this.currentRotY = rotY;
+      this.mesh.position.set(x, PLAYER_HEIGHT/2, z);
+      this.mesh.rotation.y = this.currentRotY;
+      if (this.label) this.label.position.set(x, PLAYER_HEIGHT+1.0, z);
+      if (this.shotMarker) this.shotMarker.position.set(x, 0.42, z);
+    }
+
+    setVisible(v) {
+      this.mesh.visible = v;
+      if (this.label) this.label.visible = v;
+      if (this.shotMarker) this.shotMarker.visible = v;
+      if (this.screenMarker) this.screenMarker.visible = v;
+    }
+
+    setShotTarget(x, z) {
+      if (this.shotMarker) {
+        scene.remove(this.shotMarker);
+        this.shotMarker = null;
+      }
+      this.shotTarget = { x, z };
+      const geo = new THREE.RingGeometry(0.6, 0.9, 24);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(geo, mat);
+      ring.rotation.x = -Math.PI/2;
+      ring.position.set(x, 0.42, z);
+      scene.add(ring);
+      this.shotMarker = ring;
+    }
+
+    clearShotTarget() {
+      if (this.shotMarker) {
+        scene.remove(this.shotMarker);
+        this.shotMarker = null;
+      }
+      this.shotTarget = null;
+    }
+
+    setScreenTarget(x, z) {
+      this.clearScreenTarget();
+      this.screenTarget = { x, z };
+
+      const group = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xaaaaaa, side: THREE.DoubleSide });
+
+      const hBar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.3), mat);
+      hBar.rotation.x = -Math.PI/2;
+      hBar.position.set(0, 0, -0.4);
+
+      const vBar = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.0), mat);
+      vBar.rotation.x = -Math.PI/2;
+
+      group.add(hBar);
+      group.add(vBar);
+      group.position.set(x, 0.42, z);
+
+      const dx = this.baseX - x;
+      const dz = this.baseZ - z;
+      group.rotation.y = Math.atan2(dx, dz);
+
+      scene.add(group);
+      this.screenMarker = group;
+    }
+
+    clearScreenTarget() {
+      if (this.screenMarker) {
+        scene.remove(this.screenMarker);
+        this.screenMarker = null;
+      }
+      this.screenTarget = null;
+    }
+  }
+
+  /* ================================================================
+     BALL
+     ================================================================ */
+  const BALL_RADIUS = 0.5;
+
+  function createBall() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createRadialGradient(80,80,20,128,128,128);
+    grad.addColorStop(0,'#ff8c42');
+    grad.addColorStop(0.6,'#e87a2a');
+    grad.addColorStop(1,'#b85a1a');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(128,128,120,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 6;
+    for (let i=0; i<3; i++) {
+      const angle = i*Math.PI/3;
+      ctx.beginPath();
+      ctx.ellipse(128,128,110,40,angle,0,Math.PI*2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(128,128,40,110,0,0,Math.PI*2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(128,128,40,110,Math.PI/2,0,Math.PI*2);
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.05 });
+    const geo = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
+    return new THREE.Mesh(geo, mat);
+  }
+
+  const ballMesh = createBall();
+  scene.add(ballMesh);
+  let ballHolder = null;
+  const ballOffset = new THREE.Vector3(0.6, 2.8, 0.4);
+
+  function updateBallPosition(dt) {
+    if (ballHolder) {
+      const p = ballHolder.mesh.position;
+      ballMesh.position.set(p.x + ballOffset.x, p.y + ballOffset.y, p.z + ballOffset.z);
+      ballMesh.rotation.x += dt*1.2;
+      ballMesh.rotation.z += dt*0.8;
+    }
+  }
+
+  /* ================================================================
+     COLLISION SYSTEM
+     ================================================================ */
+  const COLLISION_MARGIN = 0.2;
+
+  function resolveCollisions(playerMap, contacts, time) {
+    const list = Object.entries(playerMap);
+    for (let i=0; i<list.length; i++) {
+      for (let j=i+1; j<list.length; j++) {
+        const [roleA, a] = list[i];
+        const [roleB, b] = list[j];
+        let exempt = false;
+        if (contacts) {
+          for (const c of contacts) {
+            if (c.players.includes(roleA) && c.players.includes(roleB) &&
+                    time >= c.from && time <= c.to) { exempt = true; break; }
+          }
+        }
+        if (exempt) continue;
+        const dx = a.currentX - b.currentX;
+        const dz = a.currentZ - b.currentZ;
+        const dist = Math.sqrt(dx*dx + dz*dz);
+        const minSep = a.collisionRadius + b.collisionRadius + COLLISION_MARGIN;
+        if (dist < 0.0001) {
+          const dir = (i%2===0) ? 1 : -1;
+          a.setPosition(a.currentX + dir*0.1, a.currentZ);
+          b.setPosition(b.currentX - dir*0.1, b.currentZ);
+        } else if (dist < minSep) {
+          const overlap = (minSep - dist)*0.5;
+          const nx = dx/dist, nz = dz/dist;
+          a.setPosition(a.currentX + nx*overlap, a.currentZ + nz*overlap);
+          b.setPosition(b.currentX - nx*overlap, b.currentZ - nz*overlap);
+        }
+      }
+    }
+  }
+
+  /* ================================================================
+     TACTICS ENGINE
+     ================================================================ */
+  const TACTIC_PICK_AND_ROLL_V2 = {
+    name: 'pick_and_roll_option_1',
+    label: 'P&R OPT.1',
+    duration: 6.0,
+    contacts: [{ players: ['C','PG_def'], from: 1.6, to: 5.4 }],
+    players: {
+      'SF': { start:{x:20.5,z:9.5}, keyframes:[] },
+      'PF': { start:{x:-20.5,z:9.5}, keyframes:[] },
+      'SG': { start:{x:16.5,z:30}, keyframes:[] },
+      'C': { start:{x:0,z:22.5}, keyframes:[ {t:1.6, x:-13.1, z:27.5, path:'linear', rotateY:Math.PI/2} ] },
+      'PG': { start:{x:-16.5,z:30}, keyframes:[ {t:1.8, x:-16.5,z:30, path:'linear'}, {t:2.6, x:-11.7,z:28.4, path:'linear'}, {t:3.6, x:-8,z:15, path:'arc'}, {t:4.8, x:1,z:6, path:'linear'} ] },
+      'PG_def': { start:{x:-14,z:29}, keyframes:[] },
+      'SG_def': { start:{x:14,z:28}, keyframes:[] },
+      'SF_def': { start:{x:18,z:12}, keyframes:[] },
+      'PF_def': { start:{x:-18,z:12}, keyframes:[] },
+      'C_def': { start:{x:0,z:20}, keyframes:[ {t:1.95, x:-6.6, z:16.4, path:'linear'} ] },
+    },
+    ball: [
+      { t:0, holder:'PG' },
+      { t:4.9, shot:{by:'PG'}, shotDuration:0.5 }
+    ]
+  };
+  const TACTICS_LIBRARY = [TACTIC_PICK_AND_ROLL_V2];
+
+  class TacticsEngine {
+    constructor() {
+      this.data = null;
+      this.currentTime = 0;
+      this.duration = 1;
+      this.isPlaying = false;
+      this.speed = 1;
+      this.players = {};
+      this.ballEvents = [];
+      this.shotEvents = [];
+      this.passEvents = [];
+      this.contacts = [];
+    }
+
+    loadTactic(tacticData, playerMap) {
+      this.data = tacticData;
+      this.duration = tacticData.duration || 5;
+      this.currentTime = 0;
+      this.players = playerMap;
+      this.isPlaying = false;
+      this.contacts = tacticData.contacts || [];
+      this.ballEvents = tacticData.ball || [];
+      this.shotEvents = [];
+      this.passEvents = [];
+      for (const ev of this.ballEvents) {
+        if (ev.shot) this.shotEvents.push({ t:ev.t, by:ev.shot.by, duration:ev.shotDuration||0.5 });
+        if (ev.pass) this.passEvents.push({ t:ev.t, from:ev.pass.from, to:ev.pass.to, duration:ev.passDuration||0.4 });
+      }
+      this.applyPositions(0);
+      this.updateBallHolder(0);
+      this.updateUI();
+    }
+
+    getHolderAtTime(time) {
+      let holder = null, lastT = -Infinity;
+      for (const ev of this.ballEvents) {
+        if (ev.t <= time && ev.t > lastT) {
+          if (ev.holder) { holder = ev.holder; lastT = ev.t; }
+        }
+      }
+      for (const ev of this.ballEvents) {
+        if (ev.pass && ev.t <= time && time < ev.t + (ev.passDuration||0.4)) return null;
+        if (ev.shot && ev.t <= time && time < ev.t + (ev.shotDuration||0.5)) return null;
+      }
+      return holder;
+    }
+
+    updateBallHolder(time) {
+      const holderRole = this.getHolderAtTime(time);
+      if (holderRole && this.players[holderRole]) {
+        ballHolder = this.players[holderRole];
+      } else {
+        ballHolder = null;
+      }
+    }
+
+    getPlayerState(role, time) {
+      const pData = this.data.players[role];
+      if (!pData) return null;
+      const start = pData.start;
+      const kfs = pData.keyframes || [];
+      if (kfs.length === 0) return { x:start.x, z:start.z, rotY:0 };
+
+      let prev = { t:0, x:start.x, z:start.z, path:'linear', rotateY:0 };
+      let next = null;
+      for (const kf of kfs) {
+        if (kf.t <= time) prev = kf;
+        else { next = kf; break; }
+      }
+      if (!next) return { x:prev.x, z:prev.z, rotY:prev.rotateY||0 };
+
+      const t0 = prev.t, t1 = next.t;
+      const frac = Math.max(0, Math.min(1, (time-t0)/(t1-t0)));
+      const eased = frac;
+      const x = prev.x + (next.x-prev.x)*eased;
+      const z = prev.z + (next.z-prev.z)*eased;
+      const r0 = prev.rotateY||0, r1 = next.rotateY||0;
+      let rotY = r0 + (r1-r0)*eased;
+
+      if (prev.path === 'arc' || next.path === 'arc') {
+        const dx = next.x - prev.x;
+        const dz = next.z - prev.z;
+        const len = Math.sqrt(dx*dx + dz*dz);
+        if (len > 0.1) {
+          const perpX = -dz/len, perpZ = dx/len;
+          const arcHeight = 3.0 * Math.sin(eased * Math.PI);
+          return { x: x + perpX*arcHeight, z: z + perpZ*arcHeight, rotY };
+        }
+      }
+      return { x, z, rotY };
+    }
+
+    applyPositions(time) {
+      for (const role in this.players) {
+        const state = this.getPlayerState(role, time);
+        if (state) {
+          this.players[role].setPosition(state.x, state.z, state.rotY);
+        }
+      }
+      resolveCollisions(this.players, this.contacts, time);
+      this.updateBallHolder(time);
+
+      for (const shot of this.shotEvents) {
+        if (shot.t <= time && time < shot.t + shot.duration) {
+          const by = this.players[shot.by];
+          if (by) {
+            const startPos = this.getPlayerState(shot.by, shot.t);
+            if (startPos) {
+              const progress = (time - shot.t)/shot.duration;
+              const s = new THREE.Vector3(startPos.x, PLAYER_HEIGHT/2+1.5, startPos.z);
+              const e = new THREE.Vector3(0, HOOP_Y, HOOP_Z);
+              const mid = new THREE.Vector3().addVectors(s,e).multiplyScalar(0.5);
+              mid.y += 8.0 + 4.0*Math.sin(progress*Math.PI);
+              const eased = progress<0.5 ? 2*progress*progress : 1 - Math.pow(-2*progress+2,2)/2;
+              const p = new THREE.Vector3()
+                      .copy(s).multiplyScalar((1-eased)*(1-eased))
+                      .add(mid.clone().multiplyScalar(2*(1-eased)*eased))
+                      .add(e.clone().multiplyScalar(eased*eased));
+              ballMesh.position.copy(p);
+            }
+          }
+          return;
+        }
+      }
+      for (const pass of this.passEvents) {
+        if (pass.t <= time && time < pass.t + pass.duration) {
+          const from = this.players[pass.from];
+          const to = this.players[pass.to];
+          if (from && to) {
+            const progress = (time - pass.t)/pass.duration;
+            const s = new THREE.Vector3(from.currentX, PLAYER_HEIGHT/2+1.5, from.currentZ);
+            const e = new THREE.Vector3(to.currentX, PLAYER_HEIGHT/2+1.5, to.currentZ);
+            const mid = new THREE.Vector3().addVectors(s,e).multiplyScalar(0.5);
+            mid.y += 2.5 + 1.5*Math.sin(progress*Math.PI);
+            const eased = progress<0.5 ? 2*progress*progress : 1 - Math.pow(-2*progress+2,2)/2;
+            const p = new THREE.Vector3()
+                    .copy(s).multiplyScalar((1-eased)*(1-eased))
+                    .add(mid.clone().multiplyScalar(2*(1-eased)*eased))
+                    .add(e.clone().multiplyScalar(eased*eased));
+            ballMesh.position.copy(p);
+          }
+          return;
+        }
+      }
+      if (ballHolder) {
+        const p = ballHolder.mesh.position;
+        ballMesh.position.set(p.x + ballOffset.x, p.y + ballOffset.y, p.z + ballOffset.z);
+      }
+    }
+
+    seek(time) {
+      this.currentTime = Math.max(0, Math.min(time, this.duration));
+      this.applyPositions(this.currentTime);
+      this.updateUI();
+    }
+
+    advance(dt) {
+      if (!this.isPlaying || !this.data) return;
+      const delta = dt * this.speed;
+      this.currentTime += delta;
+      if (this.currentTime >= this.duration) {
+        this.currentTime = this.duration;
+        this.isPlaying = false;
+        this.applyPositions(this.currentTime);
+        this.updateUI();
+        document.getElementById('play-btn').textContent = '▶ Play';
+        return;
+      }
+      this.applyPositions(this.currentTime);
+      this.updateUI();
+    }
+
+    updateUI() {
+      const scrubber = document.getElementById('scrubber');
+      const label = document.getElementById('time-label');
+      const pct = this.duration > 0 ? (this.currentTime/this.duration)*100 : 0;
+      scrubber.value = pct;
+      label.textContent = this.currentTime.toFixed(1) + 's';
+    }
+
+    togglePlay() {
+      if (!this.data) return;
+      this.isPlaying = !this.isPlaying;
+      const btn = document.getElementById('play-btn');
+      btn.textContent = this.isPlaying ? '⏸ Pause' : '▶ Play';
+      if (this.isPlaying && this.currentTime >= this.duration) {
+        this.currentTime = 0;
+        this.applyPositions(0);
+        this.updateUI();
+      }
+    }
+
+    setSpeed(s) { this.speed = s; }
+
+    reset() {
+      this.currentTime = 0;
+      this.isPlaying = false;
+      this.applyPositions(0);
+      this.updateUI();
+      document.getElementById('play-btn').textContent = '▶ Play';
+    }
+
+    update(dt) {
+      if (this.isPlaying) this.advance(dt);
+      updateBallPosition(dt);
+    }
+  }
+
+  /* ================================================================
+     DEFAULT PLAYERS & ENGINE
+     ================================================================ */
+  const OFFENSE_ROLES = ['PG','SG','SF','PF','C'];
+  const DEFENSE_ROLES = ['PG_def','SG_def','SF_def','PF_def','C_def'];
+  const playerMap = {};
+
+  OFFENSE_ROLES.forEach((role, idx) => {
+    const num = idx+1;
+    const start = TACTIC_PICK_AND_ROLL_V2.players[role]?.start || {x:0,z:20};
+    const p = new Player(role, num, 'offense', start.x, start.z);
+    playerMap[role] = p;
+  });
+  DEFENSE_ROLES.forEach((role, idx) => {
+    const num = idx+1;
+    const start = TACTIC_PICK_AND_ROLL_V2.players[role]?.start || {x:0,z:10};
+    const p = new Player(null, num, 'defense', start.x, start.z);
+    playerMap[role] = p;
+  });
+
+  ballHolder = playerMap['PG'];
+  const pgPos = playerMap['PG'].mesh.position;
+  ballMesh.position.set(pgPos.x + ballOffset.x, pgPos.y + ballOffset.y, pgPos.z + ballOffset.z);
+
+  const engine = new TacticsEngine();
+  engine.loadTactic(TACTIC_PICK_AND_ROLL_V2, playerMap);
+  engine.reset();
+
+  /* ================================================================
+     UI LOGIC
+     ================================================================ */
+  const menuBtn = document.getElementById('menu-btn');
+  const menuPanel = document.getElementById('menu-panel');
+  const menuClose = document.getElementById('menu-close');
+  const menuTactics = document.getElementById('menu-tactics');
+  const tacticsSub = document.getElementById('tactics-sub');
+  const menuShotchart = document.getElementById('menu-shotchart');
+  const shotIndicator = document.getElementById('shot-indicator');
+  const menuDraw = document.getElementById('menu-draw');
+  const drawIndicator = document.getElementById('draw-indicator');
+  const controlPanel = document.getElementById('control-panel');
+  const controlClose = document.getElementById('control-close');
+  const playBtn = document.getElementById('play-btn');
+  const scrubber = document.getElementById('scrubber');
+  const speedBtns = document.querySelectorAll('.speed-btn');
+  const tacticSubItems = document.querySelectorAll('.sub-item');
+
+  let shotChartActiveState = false;
+  let controlVisible = false;
+  let drawModeActive = false;
+
+  menuBtn.addEventListener('click', () => {
+    const isOpen = menuPanel.style.display === 'flex';
+    menuPanel.style.display = isOpen ? 'none' : 'flex';
+  });
+  menuClose.addEventListener('click', () => { menuPanel.style.display = 'none'; });
+  menuTactics.addEventListener('click', () => { tacticsSub.classList.toggle('open'); });
+
+  tacticSubItems.forEach(item => {
+    item.addEventListener('click', () => {
+      tacticSubItems.forEach(i => i.classList.remove('active-tactic'));
+      item.classList.add('active-tactic');
+      const idx = parseInt(item.dataset.tactic);
+      const tactic = TACTICS_LIBRARY[idx];
+      if (tactic) {
+        if (drawModeActive) exitDrawMode();
+        engine.loadTactic(tactic, playerMap);
+        engine.reset();
+        showControlPanel();
+        tacticsSub.classList.remove('open');
+      }
+    });
+  });
+
+  menuShotchart.addEventListener('click', () => {
+    shotChartActiveState = !shotChartActiveState;
+    shotIndicator.textContent = shotChartActiveState ? 'ON' : 'OFF';
+    zoneMeshes.forEach(m => m.visible = shotChartActiveState);
+    const color = shotChartActiveState ? LINE_COLOR_SHOTCHART : LINE_COLOR_NORMAL;
+    courtLineObjects.forEach(line => {
+      if (line.material) line.material.color.setHex(color);
+    });
+    shotChartActive = shotChartActiveState;
+    if (!shotChartActiveState) {
+      tooltip.style.display = 'none';
+      if (hovered) { resetZone(hovered); hovered = null; }
+    }
+  });
+
+  function showControlPanel() {
+    controlPanel.style.display = 'flex';
+    controlVisible = true;
+    engine.updateUI();
+  }
+  function hideControlPanel() {
+    controlPanel.style.display = 'none';
+    controlVisible = false;
+    engine.isPlaying = false;
+    playBtn.textContent = '▶ Play';
+  }
+  controlClose.addEventListener('click', hideControlPanel);
+
+  playBtn.addEventListener('click', () => { engine.togglePlay(); });
+  scrubber.addEventListener('input', () => {
+    const pct = parseFloat(scrubber.value);
+    const time = (pct/100)*engine.duration;
+    engine.seek(time);
+    if (engine.isPlaying) { engine.isPlaying = false; playBtn.textContent = '▶ Play'; }
+  });
+  speedBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      speedBtns.forEach(b => b.classList.remove('active-speed'));
+      btn.classList.add('active-speed');
+      engine.setSpeed(parseFloat(btn.dataset.speed));
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); if (controlVisible) engine.togglePlay(); }
+    if (e.code === 'KeyR') { if (controlVisible) { engine.reset(); playBtn.textContent = '▶ Play'; } }
+  });
+
+  zoneMeshes.forEach(m => m.visible = false);
+  shotChartActive = false;
+  hideControlPanel();
+  tacticsSub.classList.remove('open');
+
+  /* ================================================================
+     DRAW MODE
+     ================================================================ */
+  const drawToolbar = document.getElementById('draw-toolbar');
+  const drawAddOff = document.getElementById('draw-addoff');
+  const drawAddDef = document.getElementById('draw-adddef');
+  const drawBall = document.getElementById('draw-ball');
+  const drawPencil = document.getElementById('draw-pencil');
+  const drawEraser = document.getElementById('draw-eraser');
+  const drawView = document.getElementById('draw-view');
+  const drawClearLines = document.getElementById('draw-clear-lines');
+  const drawReset = document.getElementById('draw-reset');
+  const actionBtn = document.getElementById('action-btn');
+
+  let drawPlayers = {};
+  let drawStrokes = {};
+  let drawLines = {};
+  let drawSelectedRole = null;
+  let drawTool = 'select';
+  let drawIsDragging = false;
+  let drawDragPlayerRole = null;
+  let drawIsDrawing = false;
+  let drawPoints = [];
+  let drawLastPointTime = 0;
+  let drawLastPointDist = 0;
+  let drawCounterOff = 0;
+  let drawCounterDef = 0;
+  let drawBallHolderRole = null;
+  const MAX_PER_TEAM = 5;
+
+  function checkActionReady() {
+    let ready = false;
+    for (const r in drawStrokes) {
+      if (drawStrokes[r] && drawStrokes[r].length > 1) ready = true;
+    }
+    for (const r in drawPlayers) {
+      if (drawPlayers[r] && (drawPlayers[r].shotTarget || drawPlayers[r].screenTarget)) ready = true;
+    }
+    actionBtn.style.display = ready ? 'inline-block' : 'none';
+  }
+
+  function setSelectedForDrawing(newRole) {
+    if (drawSelectedRole && drawPlayers[drawSelectedRole]) {
+      const prevMesh = drawPlayers[drawSelectedRole].mesh;
+      const prevIsOffense = drawPlayers[drawSelectedRole].team === 'offense';
+      for (let i = 0; i < 4; i++) {
+        prevMesh.material[i].color.set(prevIsOffense ? '#ffffff' : '#222222');
+      }
+    }
+    drawSelectedRole = newRole;
+    if (newRole && drawPlayers[newRole]) {
+      const mesh = drawPlayers[newRole].mesh;
+      for (let i = 0; i < 4; i++) {
+        mesh.material[i].color.set(HILITE);
+      }
+    }
+  }
+
+  function getOffenseCount() {
+    return Object.values(drawPlayers).filter(p => p.team === 'offense').length;
+  }
+  function getDefenseCount() {
+    return Object.values(drawPlayers).filter(p => p.team === 'defense').length;
+  }
+  function updateAddButtons() {
+    drawAddOff.disabled = getOffenseCount() >= MAX_PER_TEAM;
+    drawAddDef.disabled = getDefenseCount() >= MAX_PER_TEAM;
+  }
+
+  function resetDrawBoard() {
+    for (const role in drawPlayers) {
+      const p = drawPlayers[role];
+      p.setVisible(false);
+      scene.remove(p.mesh);
+      if (p.label) scene.remove(p.label);
+      if (p.shotMarker) scene.remove(p.shotMarker);
+      if (p.screenMarker) scene.remove(p.screenMarker);
+    }
+    for (const role in drawLines) {
+      if (drawLines[role]) scene.remove(drawLines[role]);
+    }
+    drawPlayers = {};
+    drawStrokes = {};
+    drawLines = {};
+    drawCounterOff = 0;
+    drawCounterDef = 0;
+    drawBallHolderRole = null;
+    ballHolder = null;
+    drawSelectedRole = null;
+    updateAddButtons();
+    checkActionReady();
+
+    engine.isPlaying = false;
+    engine.currentTime = 0;
+    engine.data = null;
+    engine.duration = 1;
+    hideControlPanel();
+  }
+
+  drawReset.addEventListener('click', resetDrawBoard);
+
+  drawClearLines.addEventListener('click', () => {
+    if (!drawModeActive) return;
+
+    for (const role in drawLines) {
+      if (drawLines[role]) scene.remove(drawLines[role]);
+      delete drawLines[role];
+      delete drawStrokes[role];
+    }
+
+    for (const role in drawPlayers) {
+      const p = drawPlayers[role];
+      p.clearShotTarget();
+      p.clearScreenTarget();
+      p.setPosition(p.baseX, p.baseZ);
+    }
+
+    engine.isPlaying = false;
+    engine.data = null;
+    hideControlPanel();
+
+    if (drawBallHolderRole && drawPlayers[drawBallHolderRole]) {
+      ballHolder = drawPlayers[drawBallHolderRole];
+      const pPos = ballHolder.mesh.position;
+      ballMesh.position.set(pPos.x + ballOffset.x, pPos.y + ballOffset.y, pPos.z + ballOffset.z);
+    }
+
+    checkActionReady();
+  });
+
+  function closestPointOnSegment(p, a, b) {
+    const abx = b.x-a.x, abz = b.z-a.z;
+    const t = Math.max(0, Math.min(1, ((p.x-a.x)*abx + (p.z-a.z)*abz) / (abx*abx+abz*abz || 1)));
+    return { x: a.x + abx*t, z: a.z + abz*t };
+  }
+
+  function findDetour(start, goal, obstacle) {
+    const closest = closestPointOnSegment(obstacle.center, start, goal);
+    const d = Math.hypot(obstacle.center.x-closest.x, obstacle.center.z-closest.z);
+    const minClear = obstacle.radius + 0.4;
+    if (d >= minClear) return null;
+    const lineDx = goal.x-start.x, lineDz = goal.z-start.z;
+    const len = Math.hypot(lineDx, lineDz) || 1;
+    const perpX = -lineDz/len, perpZ = lineDx/len;
+    const toObstacleX = obstacle.center.x-start.x, toObstacleZ = obstacle.center.z-start.z;
+    const side = Math.sign(lineDx*toObstacleZ - lineDz*toObstacleX) || 1;
+    const push = (minClear - d) + 0.3;
+    return { x: closest.x - side*perpX*push, z: closest.z - side*perpZ*push };
+  }
+
+  function planPathAvoidingStatics(start, goal, staticObstacles) {
+    let path = [start, goal];
+    for (let iter=0; iter<3; iter++) {
+      let inserted = false;
+      for (const obs of staticObstacles) {
+        for (let i=0; i<path.length-1; i++) {
+          const detour = findDetour(path[i], path[i+1], obs);
+          if (detour) {
+            path.splice(i+1, 0, detour);
+            inserted = true;
+            break;
+          }
+        }
+        if (inserted) break;
+      }
+      if (!inserted) break;
+    }
+    return path;
+  }
+
+  function buildRibbon(points, width, color) {
+    if (points.length < 2) return null;
+    const half = width/2;
+    const positions = [];
+    for (let i=0; i<points.length-1; i++) {
+      const a = points[i], b = points[i+1];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.sqrt(dx*dx + dz*dz) || 1;
+      const px = -dz/len * half, pz = dx/len * half;
+      positions.push(
+              a.x+px, 0.42, a.z+pz,
+              a.x-px, 0.42, a.z-pz,
+              b.x+px, 0.42, b.z+pz,
+              b.x+px, 0.42, b.z+pz,
+              a.x-px, 0.42, a.z-pz,
+              b.x-px, 0.42, b.z-pz
+      );
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
+    return new THREE.Mesh(geo, mat);
+  }
+
+  function updateDrawRibbon(role, points) {
+    if (drawLines[role]) {
+      scene.remove(drawLines[role]);
+      delete drawLines[role];
+    }
+    if (!points || points.length < 2) return;
+    const player = drawPlayers[role];
+    const color = player && player.team === 'offense' ? 0xffffff : 0x444444;
+    const ribbon = buildRibbon(points, 0.5, color);
+    if (ribbon) {
+      scene.add(ribbon);
+      drawLines[role] = ribbon;
+    }
+  }
+
+  function toggleCameraView() {
+    if (isTopView) {
+      theta = savedTheta;
+      phi = savedPhi;
+      isTopView = false;
+      drawView.textContent = 'TOP VIEW';
+      updateCamera();
+    } else {
+      savedTheta = theta;
+      savedPhi = phi;
+      isTopView = true;
+      drawView.textContent = '3D VIEW';
+      const targetPhi = 0.05;
+      const targetTheta = 0;
+      const startPhi = phi;
+      const startTheta = theta;
+      const duration = 400;
+      const startTime = performance.now();
+      function animateView(time) {
+        const elapsed = time - startTime;
+        const t = Math.min(elapsed/duration, 1);
+        const eased = t<0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2;
+        phi = startPhi + (targetPhi - startPhi)*eased;
+        theta = startTheta + (targetTheta - startTheta)*eased;
+        updateCamera();
+        if (t<1) requestAnimationFrame(animateView);
+      }
+      requestAnimationFrame(animateView);
+    }
+  }
+
+  drawView.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    toggleCameraView();
+  });
+
+  function enterDrawMode() {
+    drawModeActive = true;
+    drawIndicator.textContent = 'ON';
+    drawToolbar.style.display = 'flex';
+    for (const role in playerMap) playerMap[role].setVisible(false);
+    resetDrawBoard();
+    setDrawTool('select');
+    hideControlPanel();
+    if (!isTopView) toggleCameraView();
+    updateAddButtons();
+    setSelectedForDrawing(null);
+  }
+
+  function exitDrawMode() {
+    drawModeActive = false;
+    drawIndicator.textContent = 'OFF';
+    drawToolbar.style.display = 'none';
+    for (const role in playerMap) playerMap[role].setVisible(true);
+    resetDrawBoard();
+    setDrawTool('select');
+    canvas.style.cursor = '';
+    ballHolder = playerMap['PG'];
+    const p = ballHolder.mesh.position;
+    ballMesh.position.set(p.x+ballOffset.x, p.y+ballOffset.y, p.z+ballOffset.z);
+    engine.loadTactic(TACTIC_PICK_AND_ROLL_V2, playerMap);
+    engine.reset();
+    showControlPanel();
+    setSelectedForDrawing(null);
+  }
+
+  menuDraw.addEventListener('click', () => {
+    if (drawModeActive) exitDrawMode();
+    else enterDrawMode();
+  });
+
+  function setDrawTool(tool) {
+    drawTool = tool;
+    document.querySelectorAll('#draw-toolbar button').forEach(b => b.classList.remove('active-tool'));
+    if (tool === 'addOff') drawAddOff.classList.add('active-tool');
+    else if (tool === 'addDef') drawAddDef.classList.add('active-tool');
+    else if (tool === 'ball') drawBall.classList.add('active-tool');
+    else if (tool === 'pencil') drawPencil.classList.add('active-tool');
+    else if (tool === 'eraser') drawEraser.classList.add('active-tool');
+    if (tool !== 'pencil') {
+      setSelectedForDrawing(null);
+      drawIsDrawing = false;
+      drawPoints = [];
+      isDrawingStroke = false;
+    }
+    if (tool !== 'eraser') {
+      canvas.style.cursor = '';
+    }
+  }
+
+  drawAddOff.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    if (getOffenseCount() >= MAX_PER_TEAM) return;
+    const team = 'offense';
+    const count = ++drawCounterOff;
+    const role = 'off' + count;
+    const num = count;
+    const startX = 0, startZ = 17;
+    const p = new Player('O'+num, num, team, startX, startZ);
+    drawPlayers[role] = p;
+    p.startX = startX; p.startZ = startZ;
+    setDrawTool('select');
+    updateAddButtons();
+  });
+
+  drawAddDef.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    if (getDefenseCount() >= MAX_PER_TEAM) return;
+    const team = 'defense';
+    const count = ++drawCounterDef;
+    const role = 'def' + count;
+    const num = count;
+    const startX = 0, startZ = 17;
+    const p = new Player('D'+num, num, team, startX, startZ);
+    drawPlayers[role] = p;
+    p.startX = startX; p.startZ = startZ;
+    setDrawTool('select');
+    updateAddButtons();
+  });
+
+  drawBall.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    if (drawTool === 'ball') setDrawTool('select');
+    else setDrawTool('ball');
+  });
+
+  drawPencil.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    if (drawTool === 'pencil') setDrawTool('select');
+    else setDrawTool('pencil');
+  });
+
+  drawEraser.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    if (drawTool === 'eraser') setDrawTool('select');
+    else setDrawTool('eraser');
+  });
+
+  function getFloorPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((event.clientX - rect.left)/rect.width)*2 - 1;
+    const y = -((event.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
+    const intersects = raycaster.intersectObject(floor);
+    if (intersects.length > 0) {
+      const point = intersects[0].point;
+      return { x: point.x, z: point.z };
+    }
+    return null;
+  }
+
+  function getDrawPlayerAt(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((event.clientX - rect.left)/rect.width)*2 - 1;
+    const y = -((event.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
+    const meshes = [];
+    for (const role in drawPlayers) meshes.push(drawPlayers[role].mesh);
+    const intersects = raycaster.intersectObjects(meshes);
+    if (intersects.length > 0) {
+      const mesh = intersects[0].object;
+      return mesh.userData.player;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!drawModeActive) return;
+
+    if (drawTool === 'select') {
+      const player = getDrawPlayerAt(e);
+      if (player) {
+        for (const role in drawPlayers) {
+          if (drawPlayers[role] === player) {
+            drawDragPlayerRole = role;
+            drawIsDragging = true;
+            break;
+          }
+        }
+      }
+      return;
+    }
+
+    if (drawTool === 'ball') {
+      const player = getDrawPlayerAt(e);
+      if (player) {
+        for (const role in drawPlayers) {
+          if (drawPlayers[role] === player) {
+            drawBallHolderRole = role;
+            ballHolder = player;
+            player.clearScreenTarget();
+            const p = player.mesh.position;
+            ballMesh.position.set(p.x+ballOffset.x, p.y+ballOffset.y, p.z+ballOffset.z);
+            checkActionReady();
+            break;
+          }
+        }
+      }
+      return;
+    }
+
+    if (drawTool === 'eraser') {
+      const player = getDrawPlayerAt(e);
+      if (player) {
+        let roleToDelete = null;
+        for (const role in drawPlayers) {
+          if (drawPlayers[role] === player) { roleToDelete = role; break; }
+        }
+        if (roleToDelete) {
+          scene.remove(player.mesh);
+          if (player.label) scene.remove(player.label);
+          if (drawLines[roleToDelete]) { scene.remove(drawLines[roleToDelete]); delete drawLines[roleToDelete]; }
+          if (player.shotMarker) scene.remove(player.shotMarker);
+          if (player.screenMarker) scene.remove(player.screenMarker);
+          delete drawPlayers[roleToDelete];
+          delete drawStrokes[roleToDelete];
+          if (drawBallHolderRole === roleToDelete) {
+            drawBallHolderRole = null;
+            ballHolder = null;
+            ballMesh.position.set(0, BALL_RADIUS, 17);
+          }
+          if (drawSelectedRole === roleToDelete) drawSelectedRole = null;
+          checkActionReady();
+          updateAddButtons();
+          return;
+        }
+      }
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+      const y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
+      const ribbons = [];
+      for (const role in drawLines) if (drawLines[role]) ribbons.push(drawLines[role]);
+      const intersects = raycaster.intersectObjects(ribbons);
+      if (intersects.length > 0) {
+        const ribbon = intersects[0].object;
+        for (const role in drawLines) {
+          if (drawLines[role] === ribbon) {
+            scene.remove(ribbon);
+            delete drawLines[role];
+            delete drawStrokes[role];
+            if (drawPlayers[role]) {
+              drawPlayers[role].clearShotTarget();
+              drawPlayers[role].clearScreenTarget();
+            }
+            checkActionReady();
+            break;
+          }
+        }
+      }
+      return;
+    }
+
+    if (drawTool === 'pencil') {
+      const player = getDrawPlayerAt(e);
+      if (player) {
+        for (const role in drawPlayers) {
+          if (drawPlayers[role] === player) {
+            setSelectedForDrawing(role);
+            break;
+          }
+        }
+      }
+      if (drawSelectedRole) {
+        drawPoints = [];
+        drawIsDrawing = true;
+        isDrawingStroke = true;
+        const p = drawPlayers[drawSelectedRole];
+        if (p) {
+          drawPoints.push({ x: p.baseX, z: p.baseZ });
+        }
+        drawLastPointTime = performance.now();
+      }
+      return;
+    }
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!drawModeActive) return;
+
+    if (drawTool === 'eraser') {
+      const playerHit = getDrawPlayerAt(e);
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+      const y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
+      const ribbons = [];
+      for (const role in drawLines) if (drawLines[role]) ribbons.push(drawLines[role]);
+      const ribbonHits = raycaster.intersectObjects(ribbons);
+      if (playerHit || ribbonHits.length > 0) {
+        canvas.style.cursor = 'crosshair';
+      } else {
+        canvas.style.cursor = 'default';
+      }
+      return;
+    } else {
+      canvas.style.cursor = '';
+    }
+
+    if (drawTool === 'select' && drawIsDragging && drawDragPlayerRole) {
+      const pt = getFloorPoint(e);
+      if (pt) {
+        const p = drawPlayers[drawDragPlayerRole];
+        if (p) {
+          p.baseX = pt.x;
+          p.baseZ = pt.z;
+          p.setPosition(pt.x, pt.z);
+
+          if (drawLines[drawDragPlayerRole]) {
+            scene.remove(drawLines[drawDragPlayerRole]);
+            delete drawLines[drawDragPlayerRole];
+            delete drawStrokes[drawDragPlayerRole];
+          }
+          p.clearShotTarget();
+          p.clearScreenTarget();
+          checkActionReady();
+        }
+      }
+      return;
+    }
+    if (drawTool === 'pencil' && drawIsDrawing && drawSelectedRole) {
+      const pt = getFloorPoint(e);
+      if (!pt) return;
+      const last = drawPoints[drawPoints.length-1];
+      if (last) {
+        const dx = pt.x - last.x;
+        const dz = pt.z - last.z;
+        const dist = Math.sqrt(dx*dx + dz*dz);
+        const dt = (performance.now() - drawLastPointTime)/1000;
+        if (dist > 0.8 || (dt > 0.15 && dist > 0.1)) {
+          drawPoints.push({ x:pt.x, z:pt.z });
+          drawLastPointTime = performance.now();
+          updateDrawRibbon(drawSelectedRole, drawPoints);
+        }
+      } else {
+        drawPoints.push({ x:pt.x, z:pt.z });
+        drawLastPointTime = performance.now();
+      }
+      return;
+    }
+  });
+
+  canvas.addEventListener('mouseup', (e) => {
+    if (!drawModeActive) return;
+    if (drawTool === 'select' && drawIsDragging) {
+      drawIsDragging = false;
+      drawDragPlayerRole = null;
+      return;
+    }
+    if (drawTool === 'pencil' && drawIsDrawing && drawSelectedRole) {
+      drawIsDrawing = false;
+      isDrawingStroke = false;
+
+      if (drawPoints.length >= 2) {
+        drawStrokes[drawSelectedRole] = drawPoints.slice();
+        updateDrawRibbon(drawSelectedRole, drawPoints);
+      }
+
+      checkActionReady();
+      drawPoints = [];
+      return;
+    }
+  });
+
+  canvas.addEventListener('dblclick', (e) => {
+    if (!drawModeActive) return;
+    if (drawTool === 'pencil' && drawSelectedRole) {
+      const pt = getFloorPoint(e);
+      if (pt) {
+        const player = drawPlayers[drawSelectedRole];
+        if (player) {
+          if (drawSelectedRole === drawBallHolderRole) {
+            for (const role in drawPlayers) {
+              if (role !== drawSelectedRole) drawPlayers[role].clearShotTarget();
+            }
+            player.clearScreenTarget();
+            player.setShotTarget(pt.x, pt.z);
+          } else {
+            player.clearShotTarget();
+            player.setScreenTarget(pt.x, pt.z);
+          }
+
+          setDrawTool('select');
+          setSelectedForDrawing(null);
+          checkActionReady();
+        }
+      }
+    }
+  });
+
+  /* ================================================================
+     ACTION BUTTON — SMART SCREEN TRIGGER
+     ================================================================ */
+  actionBtn.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    const DRAW_SPEED_FPS = 8;
+    const staticObstacles = [];
+
+    // 1. Collect static obstacles
+    for (const role in drawPlayers) {
+      const p = drawPlayers[role];
+      const hasStroke = drawStrokes[role] && drawStrokes[role].length > 1;
+      const hasShot = p.shotTarget !== null;
+      const hasScreen = p.screenTarget !== null;
+      if (!hasStroke && !hasShot && !hasScreen) {
+        staticObstacles.push({
+          center: { x: p.baseX, z: p.baseZ },
+          radius: p.collisionRadius + 0.2
+        });
+      }
+    }
+
+    // 2. Pre-calculate raw paths for all players
+    const rawPaths = {};
+    const delays = {};
+
+    for (const role in drawPlayers) {
+      delays[role] = 0;
+      const p = drawPlayers[role];
+      let stroke = drawStrokes[role] || [];
+      let start = { x: p.baseX, z: p.baseZ };
+      let goal = p.shotTarget || p.screenTarget;
+
+      if (stroke.length < 2 && goal) {
+        stroke = planPathAvoidingStatics(start, goal, staticObstacles);
+      }
+
+      let duration = 0;
+      let totalLen = 0;
+      const cum = [0];
+
+      if (stroke.length >= 2) {
+        for (let i=1; i<stroke.length; i++) {
+          const dx = stroke[i].x - stroke[i-1].x;
+          const dz = stroke[i].z - stroke[i-1].z;
+          totalLen += Math.sqrt(dx*dx + dz*dz);
+          cum.push(totalLen);
+        }
+        duration = totalLen / DRAW_SPEED_FPS;
+      }
+      rawPaths[role] = { stroke, cum, totalLen, duration, p };
+    }
+
+    // 3. Smart triggers: find screens and add delays
+    for (const screenerRole in rawPaths) {
+      const screener = rawPaths[screenerRole];
+      if (screener.p.screenTarget && screener.duration > 0) {
+        let closestOffRole = null;
+        let minDist = Infinity;
+        const screenPos = screener.p.screenTarget;
+
+        for (const otherRole in drawPlayers) {
+          const otherP = drawPlayers[otherRole];
+          if (otherRole !== screenerRole && otherP.team === 'offense') {
+            const dist = Math.hypot(otherP.baseX - screenPos.x, otherP.baseZ - screenPos.z);
+            if (dist < 5.0 && dist < minDist) {
+              minDist = dist;
+              closestOffRole = otherRole;
+            }
+          }
+        }
+
+        if (closestOffRole) {
+          const waitTime = screener.duration * 0.85;
+          delays[closestOffRole] = Math.max(delays[closestOffRole], waitTime);
+        }
+      }
+    }
+
+    // 4. Generate paths with delays
+    const generatedPlayers = {};
+    const playerFinalDurations = {};
+    let maxDuration = 0;
+
+    for (const role in rawPaths) {
+      const data = rawPaths[role];
+      const delay = delays[role];
+      const p = data.p;
+
+      if (data.stroke.length < 2) {
+        generatedPlayers[role] = { start: { x: p.baseX, z: p.baseZ }, keyframes: [] };
+        playerFinalDurations[role] = 0;
+        continue;
+      }
+
+      const keyframes = [];
+
+      if (delay > 0) {
+        keyframes.push({ t: 0, x: data.stroke[0].x, z: data.stroke[0].z, path: 'linear' });
+        keyframes.push({ t: delay, x: data.stroke[0].x, z: data.stroke[0].z, path: 'linear' });
+      }
+
+      data.stroke.slice(1).forEach((pt, idx) => {
+        keyframes.push({
+          t: delay + (data.cum[idx+1] / data.totalLen) * data.duration,
+          x: pt.x, z: pt.z,
+          path: 'linear'
+        });
+      });
+
+      generatedPlayers[role] = { start: { x: data.stroke[0].x, z: data.stroke[0].z }, keyframes };
+
+      const finalDur = delay + data.duration;
+      playerFinalDurations[role] = finalDur;
+      if (finalDur > maxDuration) maxDuration = finalDur;
+    }
+
+    // 5. Setup tactic and shot
+    let tacticDuration = Math.max(maxDuration, 1);
+    const ballEvents = [];
+
+    if (drawBallHolderRole) {
+      ballEvents.push({ t: 0, holder: drawBallHolderRole });
+      const holder = drawPlayers[drawBallHolderRole];
+
+      if (holder && holder.shotTarget) {
+        const shotTime = playerFinalDurations[drawBallHolderRole] || 0;
+        ballEvents.push({ t: shotTime, shot: { by: drawBallHolderRole }, shotDuration: 0.5 });
+
+        if (shotTime + 0.6 > tacticDuration) {
+          tacticDuration = shotTime + 0.6;
+        }
+      }
+    }
+
+    const tactic = {
+      name: 'custom_draw_' + Date.now(),
+      label: 'CUSTOM',
+      duration: tacticDuration,
+      players: generatedPlayers,
+      ball: ballEvents,
+      contacts: []
+    };
+
+    engine.loadTactic(tactic, drawPlayers);
+    engine.reset();
+    showControlPanel();
+
+    if (drawBallHolderRole && drawPlayers[drawBallHolderRole]) {
+      ballHolder = drawPlayers[drawBallHolderRole];
+    }
+    if (ballHolder) {
+      const p = ballHolder.mesh.position;
+      ballMesh.position.set(p.x+ballOffset.x, p.y+ballOffset.y, p.z+ballOffset.z);
+    }
+  });
+
+  drawToolbar.style.display = 'none';
+  updateAddButtons();
+
+  /* ================================================================
+     RENDER LOOP
+     ================================================================ */
+  let lastFrameTime = 0;
+
+  function animate(time) {
+    requestAnimationFrame(animate);
+    const dt = lastFrameTime ? Math.min((time - lastFrameTime)/1000, 0.05) : 0.016;
+    lastFrameTime = time;
+
+    engine.update(dt);
+    renderer.render(scene, camera);
+  }
+
+  animate(0);
+
+  console.log('🏀 v13: Smart screen trigger. ACTION finds screens spatially and delays the closest offensive player by 85% of the screener’s run time.');
+</script>
+</body>
+</html>
