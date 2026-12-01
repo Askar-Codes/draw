@@ -77,14 +77,10 @@
     #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%) translateY(10px);background:rgba(20,20,20,0.94);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:12px;padding:10px 18px;font-size:14px;z-index:300;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center;}
     #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
-    .touch-lbl,.touch-icon{display:none;}
-
     /* ---- touch landscape: compact chrome ---- */
     @media (orientation:landscape){
       body.is-touch #hint{display:none;}
-      body.is-touch .lbl{display:none;}
-      body.is-touch .touch-lbl,
-      body.is-touch .touch-icon{display:inline;}
+      body.is-touch #menu-btn .lbl{display:none;}
 
       body.is-touch #menu-btn{top:max(6px, env(safe-area-inset-top));right:max(6px, env(safe-area-inset-right));width:42px;height:42px;min-width:42px;min-height:42px;padding:0;font-size:18px;border-radius:50%;}
 
@@ -94,14 +90,15 @@
       body.is-touch #menu-panel .sub-item{min-height:40px;min-width:40px;font-size:14px;padding:8px 10px;}
       body.is-touch .sub-menu{gap:8px;margin-left:6px;padding-left:8px;}
 
-      body.is-touch #draw-toolbar{top:max(6px, env(safe-area-inset-top));left:max(6px, env(safe-area-inset-left));right:auto;transform:none;max-width:calc(100vw - 130px);padding:4px 8px;gap:6px;border-radius:28px;background:rgba(16,16,20,0.6);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
+      body.is-touch #draw-toolbar{top:max(6px, env(safe-area-inset-top));left:max(6px, env(safe-area-inset-left));right:auto;transform:none;max-width:calc(100vw - 80px);padding:4px 8px;gap:6px;border-radius:28px;background:rgba(16,16,20,0.6);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);mask-image:linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);}
       body.is-touch #draw-toolbar::-webkit-scrollbar{display:none;}
-      body.is-touch #draw-toolbar button{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;font-size:18px;border-radius:50%;line-height:1;}
+      body.is-touch #draw-toolbar button{width:auto;height:40px;min-width:0;min-height:40px;padding:0 14px;font-size:14px;border-radius:22px;white-space:nowrap;flex:0 0 auto;line-height:1.2;}
       body.is-touch #draw-toolbar .sep{height:24px;}
+      body.is-touch #action-btn{order:-1;}
 
-      body.is-touch #control-panel{bottom:max(6px, env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 12px);min-width:0;padding:6px 12px;gap:8px;background:rgba(16,16,20,0.65);border-radius:12px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;}
+      body.is-touch #control-panel{bottom:max(6px, env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 24px);min-width:0;padding:6px 12px;gap:8px;background:rgba(16,16,20,0.65);border-radius:12px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;}
       body.is-touch #control-panel .group{gap:8px;flex:0 0 auto;}
-      body.is-touch #control-panel .group-label{display:none;}
+      body.is-touch #control-panel .group-label{display:inline;font-size:11px;margin-right:0;}
       body.is-touch #control-panel button{min-height:40px;min-width:40px;font-size:14px;padding:8px 14px;border-radius:10px;}
       body.is-touch .speed-btn{min-width:40px;font-size:14px !important;}
       body.is-touch #control-panel input[type="range"]{-webkit-appearance:none;appearance:none;width:120px;height:36px;background:transparent;flex:0 0 auto;margin:0;border-radius:0;}
@@ -133,15 +130,15 @@
 </div>
 
 <div id="draw-toolbar">
-  <button id="draw-addoff" title="Add offense"><span class="lbl">+ OFF</span><span class="touch-lbl">+O</span></button>
-  <button id="draw-adddef" title="Add defense"><span class="lbl">+ DEF</span><span class="touch-lbl">+D</span></button>
+  <button id="draw-addoff" title="Add offense"><span class="lbl">+ OFF</span></button>
+  <button id="draw-adddef" title="Add defense"><span class="lbl">+ DEF</span></button>
   <span class="sep"></span>
   <button id="draw-ball" title="Ball">🏀<span class="lbl"> BALL</span></button>
   <button id="draw-pencil" title="Pencil">✏️<span class="lbl"> PENCIL</span></button>
   <button id="draw-eraser" title="Eraser">🧹<span class="lbl"> ERASER</span></button>
   <button id="draw-shot" title="Shot target">🎯<span class="lbl"> SHOT</span></button>
   <span class="sep"></span>
-  <button id="draw-view" title="Top view"><span class="lbl">TOP VIEW</span><span class="touch-icon">⬆️</span></button>
+  <button id="draw-view" title="Top view"><span class="lbl">TOP VIEW</span></button>
   <button id="draw-clear-lines" title="Clear lines">✂️<span class="lbl"> LINES</span></button>
   <button id="draw-reset" title="Reset board">🔄<span class="lbl"> RESET</span></button>
   <span class="sep"></span>
@@ -1360,6 +1357,33 @@
   const drawReset = document.getElementById('draw-reset');
   const actionBtn = document.getElementById('action-btn');
 
+  /* ---- touch toolbar: distinguish horizontal scroll from a tap ---- */
+  let toolbarPointer = null;
+  drawToolbar.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') { toolbarPointer = null; return; }
+    toolbarPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  }, { passive: true });
+  drawToolbar.addEventListener('pointermove', e => {
+    if (!toolbarPointer || toolbarPointer.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - toolbarPointer.x, e.clientY - toolbarPointer.y) > 8) {
+      toolbarPointer.moved = true;
+    }
+  }, { passive: true });
+  drawToolbar.addEventListener('click', e => {
+    if (toolbarPointer && toolbarPointer.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  window.addEventListener('pointerup', e => {
+    if (!toolbarPointer || toolbarPointer.id !== e.pointerId) return;
+    const pending = toolbarPointer;
+    setTimeout(() => { if (toolbarPointer === pending) toolbarPointer = null; }, 0);
+  }, { passive: true });
+  drawToolbar.addEventListener('pointercancel', e => {
+    if (toolbarPointer && toolbarPointer.id === e.pointerId) toolbarPointer = null;
+  });
+
   let drawPlayers = {};
   let drawStrokes = {};
   let drawLines = {};
@@ -1559,14 +1583,11 @@
 
   function updateDrawViewButton() {
     const label = drawView.querySelector('.lbl');
-    const icon = drawView.querySelector('.touch-icon');
     if (isTopView) {
       if (label) label.textContent = '3D VIEW';
-      if (icon) icon.textContent = '🎲';
       drawView.title = '3D view';
     } else {
       if (label) label.textContent = 'TOP VIEW';
-      if (icon) icon.textContent = '⬆️';
       drawView.title = 'Top view';
     }
   }
@@ -1652,6 +1673,10 @@
     else if (tool === 'pencil') drawPencil.classList.add('active-tool');
     else if (tool === 'eraser') drawEraser.classList.add('active-tool');
     else if (tool === 'shot') drawShot.classList.add('active-tool');
+    const activeToolBtn = drawToolbar.querySelector('button.active-tool');
+    if (activeToolBtn && document.body.classList.contains('is-touch')) {
+      activeToolBtn.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    }
     if (tool === 'shot') {
       /* keep the current selection: SHOT applies to the selected player */
       drawIsDrawing = false;
