@@ -68,38 +68,52 @@
       #draw-toolbar button{font-size:10px;padding:2px 8px;}}
 
     /* ---- phone: rotate me overlay ---- */
-    #rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(8,8,10,0.97);color:#eee;text-align:center;padding:24px;font-size:18px;font-weight:600;letter-spacing:.3px;}
-    #rotate .rotate-icon{font-size:56px;line-height:1;animation:rotateHint 2s ease-in-out infinite;}
-    @keyframes rotateHint{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
-    @media (orientation:portrait) and (pointer:coarse) and (max-width:899px){
-      #rotate{display:flex;}
-    }
+    #rotate{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#111;color:#eee;text-align:center;padding:24px;font-weight:600;letter-spacing:.3px;}
+    #rotate .rotate-icon{font-size:72px;line-height:1;animation:rotatePhone 1.8s ease-in-out infinite;}
+    #rotate .rotate-text{font-size:24px;line-height:1.35;max-width:320px;}
+    @keyframes rotatePhone{0%,20%{transform:rotate(0deg);}60%,100%{transform:rotate(90deg);}}
 
-    /* ---- phone landscape: compact chrome ---- */
-    @media (max-height:500px) and (pointer:coarse){
-      #hint{display:none;}
-      #menu-btn{top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);padding:4px 10px;font-size:11px;border-radius:20px;}
-      #menu-panel{top:calc(env(safe-area-inset-top,0px) + 40px);right:calc(env(safe-area-inset-right,0px) + 8px);max-height:80vh;overflow:auto;min-width:150px;padding:10px 12px;gap:4px;border-radius:12px;}
-      #menu-panel .menu-item{padding:6px 8px;font-size:12px;}
-      #menu-panel .sub-item{padding:5px 8px;font-size:11px;}
-      #control-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:92%;max-width:92vw;min-width:0;padding:8px calc(10px + env(safe-area-inset-right,0px)) 8px calc(10px + env(safe-area-inset-left,0px));gap:8px;border-radius:12px;}
-      #control-panel .group{gap:6px;}
-      #control-panel .group-label{font-size:8px;margin-right:0;}
-      #control-panel button{font-size:11px;padding:4px 8px;}
-      #control-panel input[type="range"]{width:70px;}
-      #time-label{font-size:10px;min-width:36px;}
-      .speed-btn{min-width:34px;font-size:10px !important;}
-      #draw-toolbar{top:calc(env(safe-area-inset-top,0px) + 4px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 96px);transform:none;padding:4px 8px;gap:4px;border-radius:16px;max-width:none;}
-      #draw-toolbar button{font-size:10px;padding:4px 8px;min-height:32px;min-width:32px;border-radius:20px;}
-      #draw-toolbar .sep{height:20px;}
-      #tooltip{font-size:12px;padding:5px 8px;}
+    /* ---- toast ---- */
+    #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%) translateY(10px);background:rgba(20,20,20,0.94);color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:12px;padding:10px 18px;font-size:14px;z-index:300;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center;}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    /* ---- touch landscape: large chrome, no overlap ---- */
+    @media (orientation:landscape){
+      body.is-touch #hint{display:none;}
+
+      body.is-touch #menu-btn{top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);min-height:40px;min-width:40px;padding:8px 14px;font-size:14px;border-radius:20px;}
+
+      body.is-touch #menu-panel{top:calc(env(safe-area-inset-top,0px) + 118px);right:calc(env(safe-area-inset-right,0px) + 8px);max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 192px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 192px);overflow-y:auto;-webkit-overflow-scrolling:touch;min-width:170px;padding:10px 12px;gap:8px;border-radius:12px;}
+      body.is-touch #menu-panel .menu-header{font-size:14px;}
+      body.is-touch #menu-panel .menu-item,
+      body.is-touch #menu-panel .sub-item{min-height:40px;min-width:40px;font-size:14px;padding:8px 14px;}
+      body.is-touch .sub-menu{gap:8px;}
+
+      body.is-touch #draw-toolbar{top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 104px);transform:none;max-width:none;max-height:104px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;gap:8px;padding:8px;border-radius:14px;}
+      body.is-touch #draw-toolbar button{min-height:40px;min-width:40px;font-size:14px;padding:8px 14px;border-radius:22px;}
+      body.is-touch #draw-toolbar .sep{height:32px;}
+
+      body.is-touch #control-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px);max-width:none;min-width:0;padding:8px calc(10px + env(safe-area-inset-right,0px)) 8px calc(10px + env(safe-area-inset-left,0px));gap:10px;border-radius:12px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;}
+      body.is-touch #control-panel .group{gap:8px;flex:0 0 auto;}
+      body.is-touch #control-panel .group-label{font-size:11px;margin-right:0;}
+      body.is-touch #control-panel button{min-height:40px;min-width:40px;font-size:14px;padding:8px 14px;border-radius:10px;}
+      body.is-touch .speed-btn{min-width:40px;font-size:14px !important;}
+      body.is-touch #control-panel input[type="range"]{-webkit-appearance:none;appearance:none;width:120px;height:36px;background:transparent;flex:0 0 auto;margin:0;border-radius:0;}
+      body.is-touch #control-panel input[type="range"]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,0.18);}
+      body.is-touch #control-panel input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#ffcc44;border:none;cursor:pointer;box-shadow:0 0 12px rgba(255,200,50,0.30);}
+      body.is-touch #control-panel input[type="range"]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,0.18);}
+      body.is-touch #control-panel input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#ffcc44;border:none;cursor:pointer;}
+      body.is-touch #time-label{font-size:14px;min-width:48px;}
+
+      body.is-touch #tooltip{font-size:13px;padding:8px 10px;}
     }
   </style>
 </head>
 <body>
-<div id="rotate"><div class="rotate-icon">🔄</div><div>Поверни телефон горизонтально</div></div>
+<div id="rotate"><div class="rotate-icon">📱</div><div class="rotate-text">Поверни телефон горизонтально</div></div>
 <canvas id="scene"></canvas>
 <div id="tooltip"></div>
+<div id="toast"></div>
 <div id="hint">🔄 drag · pinch zoom</div>
 
 <button id="menu-btn">☰ Menu</button>
@@ -118,6 +132,7 @@
   <button id="draw-ball">🏀 BALL</button>
   <button id="draw-pencil">✏️ PENCIL</button>
   <button id="draw-eraser">🧹 ERASER</button>
+  <button id="draw-shot">🎯 SHOT</button>
   <span class="sep"></span>
   <button id="draw-view">TOP VIEW</button>
   <button id="draw-clear-lines">✂️ LINES</button>
@@ -167,7 +182,8 @@
   ];
 
   const canvas = document.getElementById('scene');
-  const IS_TOUCH_DEVICE = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  const IS_TOUCH_DEVICE = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  document.body.classList.toggle('is-touch', IS_TOUCH_DEVICE);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH_DEVICE ? 1.5 : 2));
   renderer.shadowMap.enabled = false;
@@ -287,6 +303,28 @@
   const DOUBLE_TAP_MS = 300;
   const DOUBLE_TAP_DIST = 25;
 
+  /* ---- rotate-me overlay (JS state, not media query) ---- */
+  const rotateOverlay = document.getElementById('rotate');
+  let rotateVisible = false;
+  function updateRotateState() {
+    const isPortrait = window.innerHeight > window.innerWidth;
+    rotateVisible = IS_TOUCH_DEVICE && isPortrait && Math.min(window.innerWidth, window.innerHeight) < 900;
+    if (rotateOverlay) rotateOverlay.style.display = rotateVisible ? 'flex' : 'none';
+  }
+  updateRotateState();
+  window.addEventListener('load', updateRotateState);
+
+  /* ---- short non-blocking toast ---- */
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(message) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500);
+  }
+
   function isTouchPointer(e) { return e.pointerType === 'touch'; }
 
   function lockOrientation() {
@@ -363,22 +401,27 @@
     const isTouch = isTouchPointer(e);
     if (isTouch) e.preventDefault();
 
-    /* ---- double tap / double click → shot target ---- */
-    const isPrimary = e.pointerType !== 'mouse' || e.button === 0;
-    let isDouble = false;
-    if (activePointers.size > 0) {
-      /* another finger is already down: this is a pinch, not a double tap */
+    /* ---- double click (mouse only) → shot / screen target ----
+       Touch never double-taps: it would steal quick player selections.
+       Mouse double-click only fires for two clicks on the same player,
+       or two clicks on the floor, within 300 ms. */
+    if (e.pointerType === 'mouse') {
+      if (e.button === 0 && activePointers.size === 0) {
+        const now = performance.now();
+        const hitRole = drawModeActive && drawTool === 'pencil' ? getDrawPlayerRoleAt(e, false) : null;
+        const targetKey = hitRole ? ('player:' + hitRole) : 'floor';
+        const isDouble = !!lastTapInfo &&
+                (now - lastTapInfo.time) <= DOUBLE_TAP_MS &&
+                Math.hypot(e.clientX - lastTapInfo.x, e.clientY - lastTapInfo.y) <= DOUBLE_TAP_DIST &&
+                lastTapInfo.targetKey === targetKey;
+        lastTapInfo = isDouble ? null : { time: now, x: e.clientX, y: e.clientY, targetKey };
+        if (isDouble && drawModeActive && drawTool === 'pencil' && drawSelectedRole) {
+          handleDoubleTap(e);
+          return;
+        }
+      }
+    } else {
       lastTapInfo = null;
-    } else if (isPrimary) {
-      const now = performance.now();
-      isDouble = !!lastTapInfo &&
-              (now - lastTapInfo.time) <= DOUBLE_TAP_MS &&
-              Math.hypot(e.clientX - lastTapInfo.x, e.clientY - lastTapInfo.y) <= DOUBLE_TAP_DIST;
-      lastTapInfo = isDouble ? null : { time: now, x: e.clientX, y: e.clientY };
-    }
-    if (isDouble && drawModeActive && drawTool === 'pencil' && drawSelectedRole) {
-      handleDoubleTap(e);
-      return;
     }
 
     activePointers.set(e.pointerId, {
@@ -1209,11 +1252,6 @@
   const scrubber = document.getElementById('scrubber');
   const speedBtns = document.querySelectorAll('.speed-btn');
   const tacticSubItems = document.querySelectorAll('.sub-item');
-  const rotateQuery = window.matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 899px)');
-  let rotateVisible = rotateQuery.matches;
-  function updateRotateState() { rotateVisible = rotateQuery.matches; }
-  if (rotateQuery.addEventListener) rotateQuery.addEventListener('change', updateRotateState);
-  else if (rotateQuery.addListener) rotateQuery.addListener(updateRotateState);
 
   let shotChartActiveState = false;
   let controlVisible = false;
@@ -1309,6 +1347,7 @@
   const drawBall = document.getElementById('draw-ball');
   const drawPencil = document.getElementById('draw-pencil');
   const drawEraser = document.getElementById('draw-eraser');
+  const drawShot = document.getElementById('draw-shot');
   const drawView = document.getElementById('draw-view');
   const drawClearLines = document.getElementById('draw-clear-lines');
   const drawReset = document.getElementById('draw-reset');
@@ -1340,6 +1379,7 @@
     }
     actionBtn.style.display = ready ? 'inline-block' : 'none';
   }
+  function updateActionBtnVisibility() { checkActionReady(); }
 
   function setSelectedForDrawing(newRole) {
     if (drawSelectedRole && drawPlayers[drawSelectedRole]) {
@@ -1590,7 +1630,13 @@
     else if (tool === 'ball') drawBall.classList.add('active-tool');
     else if (tool === 'pencil') drawPencil.classList.add('active-tool');
     else if (tool === 'eraser') drawEraser.classList.add('active-tool');
-    if (tool !== 'pencil') {
+    else if (tool === 'shot') drawShot.classList.add('active-tool');
+    if (tool === 'shot') {
+      /* keep the current selection: SHOT applies to the selected player */
+      drawIsDrawing = false;
+      drawPoints = [];
+      isDrawingStroke = false;
+    } else if (tool !== 'pencil') {
       setSelectedForDrawing(null);
       drawIsDrawing = false;
       drawPoints = [];
@@ -1649,6 +1695,12 @@
     else setDrawTool('eraser');
   });
 
+  drawShot.addEventListener('click', () => {
+    if (!drawModeActive) return;
+    if (drawTool === 'shot') setDrawTool('select');
+    else setDrawTool('shot');
+  });
+
   function getFloorPoint(event) {
     const rect = canvas.getBoundingClientRect();
     const x = ((event.clientX - rect.left)/rect.width)*2 - 1;
@@ -1671,21 +1723,32 @@
     for (const role in drawPlayers) meshes.push(drawPlayers[role].mesh);
     const intersects = raycaster.intersectObjects(meshes);
     if (intersects.length > 0) {
-      const mesh = intersects[0].object;
-      return mesh.userData.player;
+      /* raycaster sorts hits near→far, so overlapping players resolve to the
+         one closest to the camera instead of an arbitrary one */
+      return intersects[0].object.userData.player;
     }
     if (!useTouchRadius) return null;
 
-    /* fat finger: pick the nearest player / ball holder on the floor */
+    /* fat finger: pick the player whose on-screen box is closest to the tap,
+       breaking exact overlaps by camera distance */
     const floorPt = getFloorPoint(event);
     if (!floorPt) return null;
     let nearest = null;
-    let nearestDist = TOUCH_PICK_RADIUS;
+    let nearestScreenDist = Infinity;
+    let nearestCamDist = Infinity;
     for (const role in drawPlayers) {
       const p = drawPlayers[role];
       const d = Math.hypot(p.currentX - floorPt.x, p.currentZ - floorPt.z);
-      if (d < nearestDist) {
-        nearestDist = d;
+      if (d >= TOUCH_PICK_RADIUS) continue;
+      const proj = p.mesh.position.clone().project(camera);
+      const sx = rect.left + (proj.x * 0.5 + 0.5) * rect.width;
+      const sy = rect.top + (-proj.y * 0.5 + 0.5) * rect.height;
+      const screenDist = Math.hypot(sx - event.clientX, sy - event.clientY);
+      const camDist = camera.position.distanceTo(p.mesh.position);
+      if (screenDist < nearestScreenDist - 0.5 ||
+          (Math.abs(screenDist - nearestScreenDist) <= 0.5 && camDist < nearestCamDist)) {
+        nearestScreenDist = screenDist;
+        nearestCamDist = camDist;
         nearest = p;
       }
     }
@@ -1699,22 +1762,33 @@
     return null;
   }
 
+  function getDrawPlayerRole(player) {
+    if (!player) return null;
+    for (const role in drawPlayers) {
+      if (drawPlayers[role] === player) return role;
+    }
+    return null;
+  }
+
+  function getDrawPlayerRoleAt(event, useTouchRadius) {
+    return getDrawPlayerRole(getDrawPlayerAt(event, useTouchRadius));
+  }
+
   function handleDrawPointerDown(e, isTouch) {
     if (!drawModeActive) return;
 
     /* ball / eraser act on a clean tap (pointerup) so a pinch can cancel them */
     if (isTouch && (drawTool === 'ball' || drawTool === 'eraser')) return;
 
+    /* SHOT applies on a clean tap (pointerup), not on press */
+    if (drawTool === 'shot') return;
+
     if (drawTool === 'select') {
-      const player = getDrawPlayerAt(e, isTouch);
-      if (player) {
-        for (const role in drawPlayers) {
-          if (drawPlayers[role] === player) {
-            drawDragPlayerRole = role;
-            drawIsDragging = true;
-            break;
-          }
-        }
+      const role = getDrawPlayerRoleAt(e, isTouch);
+      if (role) {
+        setSelectedForDrawing(role);
+        drawDragPlayerRole = role;
+        drawIsDragging = true;
       }
       return;
     }
@@ -1730,15 +1804,8 @@
     }
 
     if (drawTool === 'pencil') {
-      const player = getDrawPlayerAt(e, isTouch);
-      if (player) {
-        for (const role in drawPlayers) {
-          if (drawPlayers[role] === player) {
-            setSelectedForDrawing(role);
-            break;
-          }
-        }
-      }
+      const role = getDrawPlayerRoleAt(e, isTouch);
+      if (role) setSelectedForDrawing(role);
       if (drawSelectedRole) {
         drawPoints = [];
         drawIsDrawing = true;
@@ -1888,8 +1955,33 @@
     }
   }
 
+  function performShotPick(e) {
+    if (!drawSelectedRole || !drawPlayers[drawSelectedRole]) {
+      showToast('Сначала выбери игрока');
+      setDrawTool('select');
+      return;
+    }
+    const pt = getFloorPoint(e);
+    if (!pt) return;
+    const player = drawPlayers[drawSelectedRole];
+    if (drawSelectedRole === drawBallHolderRole) {
+      for (const role in drawPlayers) {
+        if (role !== drawSelectedRole) drawPlayers[role].clearShotTarget();
+      }
+    }
+    player.clearScreenTarget();
+    player.setShotTarget(pt.x, pt.z);
+    updateActionBtnVisibility();
+    setDrawTool('select');
+  }
+
   function handleDrawPointerUp(e, wasTap) {
     if (!drawModeActive) return;
+
+    if (drawTool === 'shot' && wasTap) {
+      performShotPick(e);
+      return;
+    }
 
     if (e.pointerType === 'touch' && wasTap) {
       if (drawTool === 'ball') { performBallPick(e, true); return; }
