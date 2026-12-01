@@ -1,13 +1,17 @@
-<!DOCTYPE html>
+п<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>3D Basketball Tactics · v13 (smart screen trigger)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     *{margin:0;padding:0;box-sizing:border-box;}
-    body{background:#111;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;}
-    #scene{width:100vw;height:100vh;display:block;cursor:grab;}
+    html,body{height:100%;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+    body{background:#111;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;height:100vh;height:100dvh;}
+    #scene{width:100vw;height:100vh;height:100dvh;display:block;cursor:grab;touch-action:none;}
     #scene.dragging{cursor:grabbing;}
     #tooltip{position:fixed;pointer-events:none;background:rgba(20,20,20,0.9);color:#fff;padding:8px 12px;border-radius:6px;font-size:14px;border:1px solid rgba(255,255,255,0.15);display:none;transform:translate(-50%,-120%);z-index:10;backdrop-filter:blur(4px);}
     #tooltip b{display:block;margin-bottom:2px;font-weight:600;}
@@ -62,12 +66,41 @@
     #action-btn:hover{background:rgba(50,200,100,0.25) !important;}
     @media(max-width:700px){#draw-toolbar{top:70px;padding:6px 10px;border-radius:20px;gap:4px;}
       #draw-toolbar button{font-size:10px;padding:2px 8px;}}
+
+    /* ---- phone: rotate me overlay ---- */
+    #rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(8,8,10,0.97);color:#eee;text-align:center;padding:24px;font-size:18px;font-weight:600;letter-spacing:.3px;}
+    #rotate .rotate-icon{font-size:56px;line-height:1;animation:rotateHint 2s ease-in-out infinite;}
+    @keyframes rotateHint{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
+    @media (orientation:portrait) and (pointer:coarse) and (max-width:899px){
+      #rotate{display:flex;}
+    }
+
+    /* ---- phone landscape: compact chrome ---- */
+    @media (max-height:500px) and (pointer:coarse){
+      #hint{display:none;}
+      #menu-btn{top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);padding:4px 10px;font-size:11px;border-radius:20px;}
+      #menu-panel{top:calc(env(safe-area-inset-top,0px) + 40px);right:calc(env(safe-area-inset-right,0px) + 8px);max-height:80vh;overflow:auto;min-width:150px;padding:10px 12px;gap:4px;border-radius:12px;}
+      #menu-panel .menu-item{padding:6px 8px;font-size:12px;}
+      #menu-panel .sub-item{padding:5px 8px;font-size:11px;}
+      #control-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:92%;max-width:92vw;min-width:0;padding:8px calc(10px + env(safe-area-inset-right,0px)) 8px calc(10px + env(safe-area-inset-left,0px));gap:8px;border-radius:12px;}
+      #control-panel .group{gap:6px;}
+      #control-panel .group-label{font-size:8px;margin-right:0;}
+      #control-panel button{font-size:11px;padding:4px 8px;}
+      #control-panel input[type="range"]{width:70px;}
+      #time-label{font-size:10px;min-width:36px;}
+      .speed-btn{min-width:34px;font-size:10px !important;}
+      #draw-toolbar{top:calc(env(safe-area-inset-top,0px) + 4px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 96px);transform:none;padding:4px 8px;gap:4px;border-radius:16px;max-width:none;}
+      #draw-toolbar button{font-size:10px;padding:4px 8px;min-height:32px;min-width:32px;border-radius:20px;}
+      #draw-toolbar .sep{height:20px;}
+      #tooltip{font-size:12px;padding:5px 8px;}
+    }
   </style>
 </head>
 <body>
+<div id="rotate"><div class="rotate-icon">🔄</div><div>Поверни телефон горизонтально</div></div>
 <canvas id="scene"></canvas>
 <div id="tooltip"></div>
-<div id="hint">🔄 drag · scroll zoom · right‑drag pan</div>
+<div id="hint">🔄 drag · pinch zoom</div>
 
 <button id="menu-btn">☰ Menu</button>
 <div id="menu-panel">
@@ -94,7 +127,7 @@
 </div>
 
 <div id="control-panel">
-  <div class="group"><button id="play-btn">▶ Play</button></div>
+  <div class="group"><button id="play-btn">▶ Play</button><button id="reset-btn">↺ Reset</button></div>
   <div class="group"><input type="range" id="scrubber" min="0" max="100" value="0" step="0.1"><span id="time-label">0.0s</span></div>
   <div class="group"><span class="group-label">SPEED</span><button class="speed-btn" data-speed="0.5">0.5×</button><button class="speed-btn active-speed" data-speed="1">1×</button><button class="speed-btn" data-speed="2">2×</button></div>
   <button class="close-btn" id="control-close">✕</button>
@@ -134,8 +167,9 @@
   ];
 
   const canvas = document.getElementById('scene');
+  const IS_TOUCH_DEVICE = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH_DEVICE ? 1.5 : 2));
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
@@ -241,10 +275,132 @@
   let dragging = false, rightDragging = false, lastX=0, lastY=0;
   let isDrawingStroke = false;
 
+  /* ================================================================
+     POINTER INPUT (mouse + touch)
+     ================================================================ */
+  const activePointers = new Map();
+  let pinchActive = false;
+  let pinchLastDist = 0;
+  let lastTapInfo = null;
+  let firstTouchHandled = false;
+  const TOUCH_PICK_RADIUS = 2.5;
+  const DOUBLE_TAP_MS = 300;
+  const DOUBLE_TAP_DIST = 25;
+
+  function isTouchPointer(e) { return e.pointerType === 'touch'; }
+
+  function lockOrientation() {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        const res = screen.orientation.lock('landscape');
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (err) {}
+  }
+
+  function tryLockLandscape() {
+    if (firstTouchHandled) return;
+    firstTouchHandled = true;
+    try {
+      const root = document.documentElement;
+      if (root.requestFullscreen) {
+        const res = root.requestFullscreen();
+        if (res && typeof res.then === 'function') res.then(lockOrientation).catch(() => {});
+        else lockOrientation();
+      } else {
+        lockOrientation();
+      }
+    } catch (err) {}
+  }
+
+  function onFirstTouch(e) {
+    if (e.pointerType !== 'touch') return;
+    document.removeEventListener('pointerdown', onFirstTouch);
+    tryLockLandscape();
+  }
+  document.addEventListener('pointerdown', onFirstTouch, { passive: true });
+
+  function cancelPointerActions() {
+    dragging = false;
+    rightDragging = false;
+    isDrawingStroke = false;
+    drawIsDragging = false;
+    drawDragPlayerRole = null;
+    const wasDrawing = drawIsDrawing;
+    const role = drawSelectedRole;
+    drawIsDrawing = false;
+    drawPoints = [];
+    if (wasDrawing && role && drawPlayers[role]) {
+      if (drawStrokes[role]) updateDrawRibbon(role, drawStrokes[role]);
+      else updateDrawRibbon(role, []);
+    }
+  }
+
+  function beginPinch() {
+    const pts = [...activePointers.values()];
+    if (pts.length < 2) return;
+    if (pts[0].pointerType !== 'touch' || pts[1].pointerType !== 'touch') return;
+    pinchActive = true;
+    pinchLastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    for (const rec of activePointers.values()) rec.moved = true;
+    cancelPointerActions();
+  }
+
+  function updatePinch() {
+    const pts = [...activePointers.values()];
+    if (pts.length < 2) return;
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    if (pinchLastDist > 0) {
+      radius = Math.min(90, Math.max(20, radius * (pinchLastDist / dist)));
+      updateCamera();
+    }
+    pinchLastDist = dist;
+  }
+
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  canvas.addEventListener('mousedown', e => {
-    if (e.button === 2) {
+  canvas.addEventListener('pointerdown', e => {
+    const isTouch = isTouchPointer(e);
+    if (isTouch) e.preventDefault();
+
+    /* ---- double tap / double click → shot target ---- */
+    const isPrimary = e.pointerType !== 'mouse' || e.button === 0;
+    let isDouble = false;
+    if (activePointers.size > 0) {
+      /* another finger is already down: this is a pinch, not a double tap */
+      lastTapInfo = null;
+    } else if (isPrimary) {
+      const now = performance.now();
+      isDouble = !!lastTapInfo &&
+              (now - lastTapInfo.time) <= DOUBLE_TAP_MS &&
+              Math.hypot(e.clientX - lastTapInfo.x, e.clientY - lastTapInfo.y) <= DOUBLE_TAP_DIST;
+      lastTapInfo = isDouble ? null : { time: now, x: e.clientX, y: e.clientY };
+    }
+    if (isDouble && drawModeActive && drawTool === 'pencil' && drawSelectedRole) {
+      handleDoubleTap(e);
+      return;
+    }
+
+    activePointers.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY,
+      startX: e.clientX,
+      startY: e.clientY,
+      pointerType: e.pointerType,
+      moved: false
+    });
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      if (pts[0].pointerType === 'touch' && pts[1].pointerType === 'touch') {
+        beginPinch();
+        return;
+      }
+    }
+    if (activePointers.size > 1) return;
+
+    if (e.pointerType === 'mouse' && e.button === 2) {
       rightDragging = true;
     } else {
       dragging = true;
@@ -252,15 +408,31 @@
     lastX = e.clientX;
     lastY = e.clientY;
     canvas.classList.add('dragging');
+
+    handleDrawPointerDown(e, isTouch);
   });
 
-  window.addEventListener('mouseup', e => {
-    if (e.button === 2) rightDragging = false;
-    else dragging = false;
-    if (!dragging && !rightDragging) canvas.classList.remove('dragging');
-  });
+  window.addEventListener('pointermove', e => {
+    const rec = activePointers.get(e.pointerId);
 
-  window.addEventListener('mousemove', e => {
+    if (!rec) {
+      if (e.pointerType === 'mouse') checkHover(e);
+      return;
+    }
+
+    rec.x = e.clientX;
+    rec.y = e.clientY;
+    if (Math.hypot(e.clientX - rec.startX, e.clientY - rec.startY) > 12) {
+      rec.moved = true;
+      lastTapInfo = null;
+    }
+
+    if (pinchActive) {
+      updatePinch();
+      return;
+    }
+    if (activePointers.size > 1) return;
+
     if (rightDragging) {
       const dx = (e.clientX - lastX) * 0.05;
       const dy = (e.clientY - lastY) * 0.05;
@@ -271,15 +443,62 @@
       return;
     }
 
+    handleDrawPointerMove(e, isTouchPointer(e));
+
     const pencilActive = drawModeActive && drawTool === 'pencil';
     if (dragging && !isDrawingStroke && !isTopView && !pencilActive && !drawIsDragging) {
       theta -= (e.clientX - lastX) * 0.005;
       phi = Math.min(1.45, Math.max(0.3, phi - (e.clientY - lastY) * 0.005));
       lastX = e.clientX; lastY = e.clientY;
       updateCamera();
+    } else {
+      lastX = e.clientX; lastY = e.clientY;
     }
 
-    checkHover(e);
+    if (e.pointerType === 'mouse') checkHover(e);
+  });
+
+  window.addEventListener('pointerup', e => {
+    const rec = activePointers.get(e.pointerId);
+    if (!rec) return;
+    activePointers.delete(e.pointerId);
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+
+    if (pinchActive && activePointers.size < 2) {
+      pinchActive = false;
+      pinchLastDist = 0;
+      cancelPointerActions();
+      for (const other of activePointers.values()) other.moved = true;
+    }
+
+    if (activePointers.size === 0) {
+      dragging = false;
+      rightDragging = false;
+      canvas.classList.remove('dragging');
+    }
+
+    const wasTap = !rec.moved && !pinchActive;
+    if (wasTap && rec.pointerType === 'touch' && shotChartActive) {
+      handleShotChartTap(e);
+    }
+
+    handleDrawPointerUp(e, wasTap);
+  });
+
+  window.addEventListener('pointercancel', e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (activePointers.size < 2) {
+      pinchActive = false;
+      pinchLastDist = 0;
+    }
+    cancelPointerActions();
+    if (activePointers.size === 0) {
+      dragging = false;
+      rightDragging = false;
+      canvas.classList.remove('dragging');
+    }
   });
 
   canvas.addEventListener('wheel', e => {
@@ -294,16 +513,29 @@
   let hovered = null;
   let shotChartActive = false;
 
-  function checkHover(e) {
-    if (!shotChartActive) {
-      if (hovered) resetZone(hovered);
-      hovered = null;
-      tooltip.style.display = 'none';
-      return;
-    }
+  function updateTooltipPosition(x, y) {
+    tooltip.style.display = 'block';
+    tooltip.style.width = 'auto';
+    const pad = 8;
+    const maxW = Math.max(120, window.innerWidth - 2*pad);
+    tooltip.style.maxWidth = maxW + 'px';
+    /* measure at a stable position so the shrink-to-fit width does not change later */
+    tooltip.style.left = '0px';
+    tooltip.style.top = '0px';
+    const w = Math.min(tooltip.offsetWidth, maxW);
+    const h = tooltip.offsetHeight;
+    const left = Math.max(w/2 + pad, Math.min(window.innerWidth - w/2 - pad, x));
+    const top = Math.max(1.2*h + pad, Math.min(window.innerHeight - pad + 0.2*h, y));
+    tooltip.style.width = w + 'px';
+    tooltip.style.left = left + 'px';
+    tooltip.style.top = top + 'px';
+  }
+
+  function showZoneAt(clientX, clientY) {
+    if (!shotChartActive) return null;
     const rect = canvas.getBoundingClientRect();
-    mouseNDC.x = ((e.clientX - rect.left)/rect.width)*2 - 1;
-    mouseNDC.y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+    mouseNDC.x = ((clientX - rect.left)/rect.width)*2 - 1;
+    mouseNDC.y = -((clientY - rect.top)/rect.height)*2 + 1;
     raycaster.setFromCamera(mouseNDC, camera);
     const hits = raycaster.intersectObjects(zoneMeshes);
     if (hits.length) {
@@ -315,15 +547,31 @@
         mesh.position.y = 0.6;
         if (mesh.userData.id === 'a') mesh.material.opacity = 0.6;
       }
-      tooltip.style.display = 'block';
-      tooltip.style.left = e.clientX + 'px';
-      tooltip.style.top = e.clientY + 'px';
       tooltip.innerHTML = `<b>${mesh.userData.label}</b>Броски: — · Точность: —%`;
-    } else if (hovered) {
+      updateTooltipPosition(clientX, clientY);
+      return mesh;
+    }
+    if (hovered) {
       resetZone(hovered);
       hovered = null;
-      tooltip.style.display = 'none';
     }
+    tooltip.style.display = 'none';
+    return null;
+  }
+
+  function checkHover(e) {
+    if (!shotChartActive) {
+      if (hovered) resetZone(hovered);
+      hovered = null;
+      tooltip.style.display = 'none';
+      return;
+    }
+    showZoneAt(e.clientX, e.clientY);
+  }
+
+  function handleShotChartTap(e) {
+    if (!shotChartActive) return;
+    showZoneAt(e.clientX, e.clientY);
   }
 
   function resetZone(mesh) {
@@ -334,11 +582,20 @@
   }
 
   function resize() {
-    renderer.setSize(innerWidth, innerHeight);
-    camera.aspect = innerWidth/innerHeight;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
   }
-  window.addEventListener('resize', resize);
+  let resizeTimer = null;
+  function scheduleResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      updateRotateState();
+      resize();
+    }, 150);
+  }
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
   resize();
 
   /* ================================================================
@@ -948,9 +1205,15 @@
   const controlPanel = document.getElementById('control-panel');
   const controlClose = document.getElementById('control-close');
   const playBtn = document.getElementById('play-btn');
+  const resetBtn = document.getElementById('reset-btn');
   const scrubber = document.getElementById('scrubber');
   const speedBtns = document.querySelectorAll('.speed-btn');
   const tacticSubItems = document.querySelectorAll('.sub-item');
+  const rotateQuery = window.matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 899px)');
+  let rotateVisible = rotateQuery.matches;
+  function updateRotateState() { rotateVisible = rotateQuery.matches; }
+  if (rotateQuery.addEventListener) rotateQuery.addEventListener('change', updateRotateState);
+  else if (rotateQuery.addListener) rotateQuery.addListener(updateRotateState);
 
   let shotChartActiveState = false;
   let controlVisible = false;
@@ -1008,6 +1271,11 @@
   controlClose.addEventListener('click', hideControlPanel);
 
   playBtn.addEventListener('click', () => { engine.togglePlay(); });
+  resetBtn.addEventListener('click', () => {
+    if (!controlVisible) return;
+    engine.reset();
+    playBtn.textContent = '▶ Play';
+  });
   scrubber.addEventListener('input', () => {
     const pct = parseFloat(scrubber.value);
     const time = (pct/100)*engine.duration;
@@ -1315,6 +1583,7 @@
 
   function setDrawTool(tool) {
     drawTool = tool;
+    lastTapInfo = null;
     document.querySelectorAll('#draw-toolbar button').forEach(b => b.classList.remove('active-tool'));
     if (tool === 'addOff') drawAddOff.classList.add('active-tool');
     else if (tool === 'addDef') drawAddDef.classList.add('active-tool');
@@ -1393,7 +1662,7 @@
     return null;
   }
 
-  function getDrawPlayerAt(event) {
+  function getDrawPlayerAt(event, useTouchRadius) {
     const rect = canvas.getBoundingClientRect();
     const x = ((event.clientX - rect.left)/rect.width)*2 - 1;
     const y = -((event.clientY - rect.top)/rect.height)*2 + 1;
@@ -1405,14 +1674,39 @@
       const mesh = intersects[0].object;
       return mesh.userData.player;
     }
+    if (!useTouchRadius) return null;
+
+    /* fat finger: pick the nearest player / ball holder on the floor */
+    const floorPt = getFloorPoint(event);
+    if (!floorPt) return null;
+    let nearest = null;
+    let nearestDist = TOUCH_PICK_RADIUS;
+    for (const role in drawPlayers) {
+      const p = drawPlayers[role];
+      const d = Math.hypot(p.currentX - floorPt.x, p.currentZ - floorPt.z);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearest = p;
+      }
+    }
+    if (nearest) return nearest;
+
+    /* tapping the floating ball also targets its holder */
+    if (drawTool === 'ball' && drawBallHolderRole && drawPlayers[drawBallHolderRole]) {
+      const ballDist = Math.hypot(ballMesh.position.x - floorPt.x, ballMesh.position.z - floorPt.z);
+      if (ballDist < TOUCH_PICK_RADIUS) return drawPlayers[drawBallHolderRole];
+    }
     return null;
   }
 
-  canvas.addEventListener('mousedown', (e) => {
+  function handleDrawPointerDown(e, isTouch) {
     if (!drawModeActive) return;
 
+    /* ball / eraser act on a clean tap (pointerup) so a pinch can cancel them */
+    if (isTouch && (drawTool === 'ball' || drawTool === 'eraser')) return;
+
     if (drawTool === 'select') {
-      const player = getDrawPlayerAt(e);
+      const player = getDrawPlayerAt(e, isTouch);
       if (player) {
         for (const role in drawPlayers) {
           if (drawPlayers[role] === player) {
@@ -1426,77 +1720,17 @@
     }
 
     if (drawTool === 'ball') {
-      const player = getDrawPlayerAt(e);
-      if (player) {
-        for (const role in drawPlayers) {
-          if (drawPlayers[role] === player) {
-            drawBallHolderRole = role;
-            ballHolder = player;
-            player.clearScreenTarget();
-            const p = player.mesh.position;
-            ballMesh.position.set(p.x+ballOffset.x, p.y+ballOffset.y, p.z+ballOffset.z);
-            checkActionReady();
-            break;
-          }
-        }
-      }
+      performBallPick(e, isTouch);
       return;
     }
 
     if (drawTool === 'eraser') {
-      const player = getDrawPlayerAt(e);
-      if (player) {
-        let roleToDelete = null;
-        for (const role in drawPlayers) {
-          if (drawPlayers[role] === player) { roleToDelete = role; break; }
-        }
-        if (roleToDelete) {
-          scene.remove(player.mesh);
-          if (player.label) scene.remove(player.label);
-          if (drawLines[roleToDelete]) { scene.remove(drawLines[roleToDelete]); delete drawLines[roleToDelete]; }
-          if (player.shotMarker) scene.remove(player.shotMarker);
-          if (player.screenMarker) scene.remove(player.screenMarker);
-          delete drawPlayers[roleToDelete];
-          delete drawStrokes[roleToDelete];
-          if (drawBallHolderRole === roleToDelete) {
-            drawBallHolderRole = null;
-            ballHolder = null;
-            ballMesh.position.set(0, BALL_RADIUS, 17);
-          }
-          if (drawSelectedRole === roleToDelete) drawSelectedRole = null;
-          checkActionReady();
-          updateAddButtons();
-          return;
-        }
-      }
-      const rect = canvas.getBoundingClientRect();
-      const x = ((e.clientX - rect.left)/rect.width)*2 - 1;
-      const y = -((e.clientY - rect.top)/rect.height)*2 + 1;
-      raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
-      const ribbons = [];
-      for (const role in drawLines) if (drawLines[role]) ribbons.push(drawLines[role]);
-      const intersects = raycaster.intersectObjects(ribbons);
-      if (intersects.length > 0) {
-        const ribbon = intersects[0].object;
-        for (const role in drawLines) {
-          if (drawLines[role] === ribbon) {
-            scene.remove(ribbon);
-            delete drawLines[role];
-            delete drawStrokes[role];
-            if (drawPlayers[role]) {
-              drawPlayers[role].clearShotTarget();
-              drawPlayers[role].clearScreenTarget();
-            }
-            checkActionReady();
-            break;
-          }
-        }
-      }
+      performEraserPick(e, isTouch);
       return;
     }
 
     if (drawTool === 'pencil') {
-      const player = getDrawPlayerAt(e);
+      const player = getDrawPlayerAt(e, isTouch);
       if (player) {
         for (const role in drawPlayers) {
           if (drawPlayers[role] === player) {
@@ -1517,24 +1751,94 @@
       }
       return;
     }
-  });
+  }
 
-  canvas.addEventListener('mousemove', (e) => {
+  function performBallPick(e, isTouch) {
+    const player = getDrawPlayerAt(e, isTouch);
+    if (player) {
+      for (const role in drawPlayers) {
+        if (drawPlayers[role] === player) {
+          drawBallHolderRole = role;
+          ballHolder = player;
+          player.clearScreenTarget();
+          const p = player.mesh.position;
+          ballMesh.position.set(p.x+ballOffset.x, p.y+ballOffset.y, p.z+ballOffset.z);
+          checkActionReady();
+          break;
+        }
+      }
+    }
+  }
+
+  function performEraserPick(e, isTouch) {
+    const player = getDrawPlayerAt(e, isTouch);
+    if (player) {
+      let roleToDelete = null;
+      for (const role in drawPlayers) {
+        if (drawPlayers[role] === player) { roleToDelete = role; break; }
+      }
+      if (roleToDelete) {
+        scene.remove(player.mesh);
+        if (player.label) scene.remove(player.label);
+        if (drawLines[roleToDelete]) { scene.remove(drawLines[roleToDelete]); delete drawLines[roleToDelete]; }
+        if (player.shotMarker) scene.remove(player.shotMarker);
+        if (player.screenMarker) scene.remove(player.screenMarker);
+        delete drawPlayers[roleToDelete];
+        delete drawStrokes[roleToDelete];
+        if (drawBallHolderRole === roleToDelete) {
+          drawBallHolderRole = null;
+          ballHolder = null;
+          ballMesh.position.set(0, BALL_RADIUS, 17);
+        }
+        if (drawSelectedRole === roleToDelete) drawSelectedRole = null;
+        checkActionReady();
+        updateAddButtons();
+        return;
+      }
+    }
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+    const y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
+    const ribbons = [];
+    for (const role in drawLines) if (drawLines[role]) ribbons.push(drawLines[role]);
+    const intersects = raycaster.intersectObjects(ribbons);
+    if (intersects.length > 0) {
+      const ribbon = intersects[0].object;
+      for (const role in drawLines) {
+        if (drawLines[role] === ribbon) {
+          scene.remove(ribbon);
+          delete drawLines[role];
+          delete drawStrokes[role];
+          if (drawPlayers[role]) {
+            drawPlayers[role].clearShotTarget();
+            drawPlayers[role].clearScreenTarget();
+          }
+          checkActionReady();
+          break;
+        }
+      }
+    }
+  }
+
+  function handleDrawPointerMove(e, isTouch) {
     if (!drawModeActive) return;
 
     if (drawTool === 'eraser') {
-      const playerHit = getDrawPlayerAt(e);
-      const rect = canvas.getBoundingClientRect();
-      const x = ((e.clientX - rect.left)/rect.width)*2 - 1;
-      const y = -((e.clientY - rect.top)/rect.height)*2 + 1;
-      raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
-      const ribbons = [];
-      for (const role in drawLines) if (drawLines[role]) ribbons.push(drawLines[role]);
-      const ribbonHits = raycaster.intersectObjects(ribbons);
-      if (playerHit || ribbonHits.length > 0) {
-        canvas.style.cursor = 'crosshair';
-      } else {
-        canvas.style.cursor = 'default';
+      if (!isTouch) {
+        const playerHit = getDrawPlayerAt(e, false);
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+        const y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+        raycaster.setFromCamera(new THREE.Vector2(x,y), camera);
+        const ribbons = [];
+        for (const role in drawLines) if (drawLines[role]) ribbons.push(drawLines[role]);
+        const ribbonHits = raycaster.intersectObjects(ribbons);
+        if (playerHit || ribbonHits.length > 0) {
+          canvas.style.cursor = 'crosshair';
+        } else {
+          canvas.style.cursor = 'default';
+        }
       }
       return;
     } else {
@@ -1582,10 +1886,16 @@
       }
       return;
     }
-  });
+  }
 
-  canvas.addEventListener('mouseup', (e) => {
+  function handleDrawPointerUp(e, wasTap) {
     if (!drawModeActive) return;
+
+    if (e.pointerType === 'touch' && wasTap) {
+      if (drawTool === 'ball') { performBallPick(e, true); return; }
+      if (drawTool === 'eraser') { performEraserPick(e, true); return; }
+    }
+
     if (drawTool === 'select' && drawIsDragging) {
       drawIsDragging = false;
       drawDragPlayerRole = null;
@@ -1604,9 +1914,9 @@
       drawPoints = [];
       return;
     }
-  });
+  }
 
-  canvas.addEventListener('dblclick', (e) => {
+  function handleDoubleTap(e) {
     if (!drawModeActive) return;
     if (drawTool === 'pencil' && drawSelectedRole) {
       const pt = getFloorPoint(e);
@@ -1624,13 +1934,16 @@
             player.setScreenTarget(pt.x, pt.z);
           }
 
+          drawIsDrawing = false;
+          isDrawingStroke = false;
+          drawPoints = [];
           setDrawTool('select');
           setSelectedForDrawing(null);
           checkActionReady();
         }
       }
     }
-  });
+  }
 
   /* ================================================================
      ACTION BUTTON — SMART SCREEN TRIGGER
@@ -1799,6 +2112,10 @@
 
   function animate(time) {
     requestAnimationFrame(animate);
+    if (rotateVisible) {
+      lastFrameTime = time;
+      return;
+    }
     const dt = lastFrameTime ? Math.min((time - lastFrameTime)/1000, 0.05) : 0.016;
     lastFrameTime = time;
 
